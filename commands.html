@@ -1,168 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Commands — Cardinal</title>
-  <link rel="icon" type="image/png" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F43F5E">
+<meta name="description" content="Every Cardinal slash command and the permission it needs.">
+<title>Cardinal | Commands</title>
+<link rel="icon" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="">
 
-  <!-- Floating Navigation Bar -->
-  <nav class="floating-nav">
-    <a href="index.html" class="nav-brand">
-      <img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="Cardinal Logo">
-      <span>Cardinal</span>
-    </a>
-    <div class="nav-links">
-      <a href="index.html" class="nav-link"><i class="fa-solid fa-house"></i> <span>Home</span></a>
-      <a href="commands.html" class="nav-link"><i class="fa-solid fa-terminal"></i> <span>Commands</span></a>
-      <a href="terms.html" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> <span>Terms</span></a>
-      <a href="privacy.html" class="nav-link"><i class="fa-solid fa-shield-halved"></i> <span>Privacy Policy</span></a>
-    </div>
-  </nav>
-
-  <!-- Commands Grid Container -->
-  <main class="page-container">
-    <section class="commands-grid">
-      <!-- Card 1 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/plus-request</div>
-          <p class="command-desc">Request for plus features, covered by the owner. (Per-Server only)</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">None</span>
-        </div>
-      </article>
-
-      <!-- Card 2 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/invite</div>
-          <p class="command-desc">Get an invite link to invite Cardinal to your server.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Manage Server</span>
-        </div>
-      </article>
-
-      <!-- Card 3 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/ask</div>
-          <p class="command-desc">Ask the configured AI assistant questions.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">AI Access</span>
-        </div>
-      </article>
-
-      <!-- Card 4 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/updates-enable</div>
-          <p class="command-desc">Allows Cardinal to create Administrator-set channel and add essential updates to that channel.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Administrator</span>
-        </div>
-      </article>
-
-      <!-- Card 5 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/updates-disable</div>
-          <p class="command-desc">Simply revokes the update channels.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Administrator</span>
-        </div>
-      </article>
-
-      <!-- Card 6 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/automod-invites</div>
-          <p class="command-desc">Allows Cardinal to insert regex into AutoMod, which catches Discord invites.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Manage Server</span>
-        </div>
-      </article>
-
-      <!-- Card 7 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/embed-start</div>
-          <p class="command-desc">Allows you to build beautiful looking embeds.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Manage Server</span>
-        </div>
-      </article>
-
-      <!-- Card 8 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/report</div>
-          <p class="command-desc">Allows users to report servers for any misusage of Cardinal, don't worry, we log the server IDs.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">None</span>
-        </div>
-      </article>
-
-      <!-- Card 9 -->
-      <article class="command-card">
-        <div>
-          <div class="command-name">/force-leave</div>
-          <p class="command-desc">Makes Cardinal leave a server forcefully.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Developer</span>
-        </div>
-      </article>
-
-      <article class="command-card">
-        <div>
-          <div class="command-name">/greet</div>
-          <p class="command-desc">Configure a channel to greet new users.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Manage Server</span>
-        </div>
-      </article>
-
-
-      <article class="command-card">
-        <div>
-          <div class="command-name">/support-setup</div>
-          <p class="command-desc">Set up a ticket system.</p>
-        </div>
-        <div class="command-footer">
-          <span class="perm-label">Permissions</span>
-          <span class="perm-badge">Manage Server</span>
-        </div>
-      </article>
-    </section>
-  </main>
-
-  <script src="script.js"></script>
+<header class="nav">
+<a class="brand" href="index.html"><img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="" width="32" height="32">Cardinal</a>
+<nav><a href="index.html">Home</a><a href="commands.html" aria-current="page">Commands</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
+</header>
+<main class="wrap">
+<h1>Commands</h1>
+<p class="lead">All slash commands and the permission each one needs.</p>
+<input id="q" type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off">
+<ul class="cmds" id="cmds"><li data-s="/plus-request Request plus features, covered by the owner. (Per-server only)"><code>/plus-request</code><p>Request plus features, covered by the owner. (Per-server only)</p><span class="pill p0">None</span></li><li data-s="/invite Get an invite link to add Cardinal to your server."><code>/invite</code><p>Get an invite link to add Cardinal to your server.</p><span class="pill p1">Manage Server</span></li><li data-s="/ask Ask the configured AI assistant questions."><code>/ask</code><p>Ask the configured AI assistant questions.</p><span class="pill p1">AI Access</span></li><li data-s="/updates-enable Let Cardinal create an Administrator-set channel and post essential updates there."><code>/updates-enable</code><p>Let Cardinal create an Administrator-set channel and post essential updates there.</p><span class="pill p2">Administrator</span></li><li data-s="/updates-disable Revoke the update channels."><code>/updates-disable</code><p>Revoke the update channels.</p><span class="pill p2">Administrator</span></li><li data-s="/automod-invites Add a regex to AutoMod that catches Discord invites."><code>/automod-invites</code><p>Add a regex to AutoMod that catches Discord invites.</p><span class="pill p1">Manage Server</span></li><li data-s="/embed-start Build beautiful embeds."><code>/embed-start</code><p>Build beautiful embeds.</p><span class="pill p1">Manage Server</span></li><li data-s="/report Report a server for misusing Cardinal. We log the server IDs."><code>/report</code><p>Report a server for misusing Cardinal. We log the server IDs.</p><span class="pill p0">None</span></li><li data-s="/force-leave Make Cardinal leave a server."><code>/force-leave</code><p>Make Cardinal leave a server.</p><span class="pill p3">Developer</span></li><li data-s="/greet Configure a channel to greet new users."><code>/greet</code><p>Configure a channel to greet new users.</p><span class="pill p1">Manage Server</span></li><li data-s="/support-setup Set up a ticket system."><code>/support-setup</code><p>Set up a ticket system.</p><span class="pill p1">Manage Server</span></li></ul>
+<p id="none" hidden>No commands match your search.</p>
+</main>
+<script src="script.js" defer></script>
 </body>
 </html>
