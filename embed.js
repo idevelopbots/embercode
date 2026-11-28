@@ -122,7 +122,7 @@
     file.addEventListener('change', async () => {
       const f = file.files[0], url = (window.ENV || {}).UPLOAD_URL; if (!f) return;
       if (!url || /YOUR-/.test(url)) return say('Set UPLOAD_URL in env.js');
-      if (f.size > 5 * 1024 * 1024) return say('Max 5 MB');
+      if (f.size > 4 * 1024 * 1024) return say('Max 4 MB');
       btn.disabled = true; btn.textContent = 'Uploading...';
       try {
         const fd = new FormData(); fd.append('image', f);
