@@ -113,6 +113,28 @@
     b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy code', 1600);
   });
 
+  // Image upload through the proxy (the ImgBB key never reaches the browser)
+  ['ai', 'fi', 'th', 'im'].forEach(id => {
+    const inp = $('#' + id), file = h('input'), btn = h('button', 'mini', 'Upload image');
+    file.type = 'file'; file.accept = 'image/*'; file.hidden = true; btn.type = 'button';
+    const say = t => { btn.textContent = t; setTimeout(() => btn.textContent = 'Upload image', 2500); };
+    btn.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0], url = (window.ENV || {}).UPLOAD_URL; if (!f) return;
+      if (!url || /YOUR-/.test(url)) return say('Set UPLOAD_URL in env.js');
+      if (f.size > 5 * 1024 * 1024) return say('Max 5 MB');
+      btn.disabled = true; btn.textContent = 'Uploading...';
+      try {
+        const fd = new FormData(); fd.append('image', f);
+        const r = await fetch(url, { method: 'POST', body: fd }), j = await r.json();
+        if (!r.ok || !j.url) throw 0;
+        inp.value = j.url; inp.dispatchEvent(new Event('input', { bubbles: true })); say('Uploaded');
+      } catch { say('Upload failed, try again'); }
+      btn.disabled = false; file.value = '';
+    });
+    inp.parentElement.append(btn, file);
+  });
+
   $$('.builder input,.builder textarea').forEach(e => e.addEventListener('input', update));
   update();
 })();
