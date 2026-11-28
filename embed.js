@@ -73,29 +73,30 @@
     pv.append(m);
   }
 
+  const STY = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 };
   function code(d) {
-    const imports = []; if (d.has) imports.push('EmbedBuilder');
-    if (d.bt.length) imports.push('ActionRowBuilder', 'ButtonBuilder', 'ButtonStyle');
-    const out = [];
-    if (imports.length) out.push(`const { ${imports.join(', ')} } = require('discord.js');\n`);
+    const p = {};
+    if (d.content) p.content = d.content;
     if (d.has) {
-      const c = [];
-      if (/^#[0-9a-f]{6}$/i.test(d.color)) c.push(`.setColor(${q(d.color.toUpperCase())})`);
-      if (d.title) c.push(`.setTitle(${q(d.title)})`);
-      if (d.title && ok(d.url)) c.push(`.setURL(${q(d.url)})`);
-      if (d.an) { const a = { name: d.an }; if (ok(d.ai)) a.iconURL = d.ai; if (ok(d.au)) a.url = d.au; c.push(`.setAuthor(${q(a)})`); }
-      if (d.desc) c.push(`.setDescription(${q(d.desc)})`);
-      if (ok(d.th)) c.push(`.setThumbnail(${q(d.th)})`);
-      if (d.fl.length) c.push(`.addFields(\n    ${d.fl.map(f => `{ name: ${q(f.name)}, value: ${q(f.value)}, inline: ${f.inline} }`).join(',\n    ')},\n  )`);
-      if (ok(d.im)) c.push(`.setImage(${q(d.im)})`);
-      if (d.ft) { const f = { text: d.ft }; if (ok(d.fi)) f.iconURL = d.fi; c.push(`.setFooter(${q(f)})`); }
-      if (d.ts) c.push('.setTimestamp()');
-      out.push(`const embed = new EmbedBuilder()\n  ${c.join('\n  ')};\n`);
+      const e = {};
+      if (/^#[0-9a-f]{6}$/i.test(d.color)) e.color = parseInt(d.color.slice(1), 16);
+      if (d.title) e.title = d.title;
+      if (d.title && ok(d.url)) e.url = d.url;
+      if (d.an) { e.author = { name: d.an }; if (ok(d.ai)) e.author.icon_url = d.ai; if (ok(d.au)) e.author.url = d.au; }
+      if (d.desc) e.description = d.desc;
+      if (ok(d.th)) e.thumbnail = { url: d.th };
+      if (d.fl.length) e.fields = d.fl.map(f => ({ name: f.name, value: f.value, inline: f.inline }));
+      if (ok(d.im)) e.image = { url: d.im };
+      if (d.ft) { e.footer = { text: d.ft }; if (ok(d.fi)) e.footer.icon_url = d.fi; }
+      if (d.ts) e.timestamp = new Date().toISOString();
+      p.embeds = [e];
     }
-    if (d.bt.length) out.push(`const row = new ActionRowBuilder().addComponents(\n  ${d.bt.map((b, i) => `new ButtonBuilder()\n    .setLabel(${q(b.label)})\n    .setStyle(ButtonStyle.${b.style})\n    ` + (b.style === 'Link' ? `.setURL(${q(ok(b.url) ? b.url : 'https://example.com')})` : `.setCustomId(${q('btn_' + (i + 1))})`)).join(',\n  ')},\n);\n`);
-    const o = []; if (d.content) o.push(`content: ${q(d.content)}`); if (d.has) o.push('embeds: [embed]'); if (d.bt.length) o.push('components: [row]');
-    out.push(o.length ? `await channel.send({ ${o.join(', ')} });` : '// Add some content to generate code.');
-    return out.join('\n');
+    if (d.bt.length) p.components = [{ type: 1, components: d.bt.map((b, i) => {
+      const c = { type: 2, style: STY[b.style], label: b.label };
+      if (b.style === 'Link') c.url = ok(b.url) ? b.url : 'https://example.com'; else c.custom_id = 'btn_' + (i + 1);
+      return c;
+    }) }];
+    return JSON.stringify(p);
   }
 
   function update() {
