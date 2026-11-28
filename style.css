@@ -111,3 +111,4 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .btns .Primary{background:#5865f2}.btns .Success{background:#248046}.btns .Danger{background:#da373c}
 .code{margin:0;padding:1rem;font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#fecdd3;white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto}
 @media(max-width:860px){.bgrid{grid-template-columns:1fr}.side{position:static}}
+[hidden]{display:none!important}
