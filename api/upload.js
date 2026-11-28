@@ -25,7 +25,7 @@ export default async function handler(req) {
 
   const body = new FormData();
   body.append('image', file);
-  let url = 'https://api.imgbb.com/1/upload?key=f3c786ea43bc910523fddac3e1adeeb2' + encodeURIComponent(key);
+  let url = 'https://api.imgbb.com/1/upload?key=' + encodeURIComponent(key);
   if (process.env.EXPIRATION) url += '&expiration=' + encodeURIComponent(process.env.EXPIRATION);
 
   const res = await fetch(url, { method: 'POST', body }).catch(() => null);
