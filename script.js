@@ -1,57 +1,27 @@
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Highlight active navigation link based on current URL
-  const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-  const navLinks = document.querySelectorAll('.nav-link');
-
-  navLinks.forEach((link) => {
-    const linkHref = link.getAttribute('href');
-    if (linkHref === currentPage) {
-      link.classList.add('active');
-    }
-  });
-
-  // 2. Smooth Cursor-Following Bird Animation (Homepage)
-  const bird = document.getElementById('cursor-bird');
-  if (!bird) return;
-
-  const birdSvg = bird.querySelector('svg');
-  let targetX = window.innerWidth / 2;
-  let targetY = window.innerHeight / 2;
-  let currentX = targetX;
-  let currentY = targetY;
-  let facingDirection = 1; // 1 = right, -1 = left
-
-  // Track pointer position with a slight offset so the bird doesn't block clicks
-  window.addEventListener('mousemove', (e) => {
-    targetX = e.clientX + 16;
-    targetY = e.clientY - 18;
-  });
-
-  function animateBird() {
-    const ease = 0.085;
-    const dx = targetX - currentX;
-    const dy = targetY - currentY;
-
-    currentX += dx * ease;
-    currentY += dy * ease;
-
-    // Flip horizontally based on horizontal movement direction
-    if (dx < -0.5) {
-      facingDirection = -1;
-    } else if (dx > 0.5) {
-      facingDirection = 1;
-    }
-
-    // Subtle pitch tilt based on vertical velocity
-    const tilt = Math.max(-22, Math.min(22, dy * 0.35)) * facingDirection;
-
-    bird.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
-    if (birdSvg) {
-      birdSvg.style.transform = `scaleX(${facingDirection}) rotate(${tilt}deg)`;
-    }
-
-    requestAnimationFrame(animateBird);
+(() => {
+  // Command search
+  const q = document.getElementById('q');
+  if (q) {
+    const items = [...document.querySelectorAll('#cmds li')], none = document.getElementById('none');
+    q.addEventListener('input', () => {
+      const v = q.value.trim().toLowerCase().replace(/^\//, '');
+      let n = 0;
+      items.forEach(li => { const hit = li.dataset.s.toLowerCase().includes(v); li.hidden = !hit; n += hit; });
+      none.hidden = n > 0;
+    });
   }
-
-  requestAnimationFrame(animateBird);
-});
+  // Cursor bird (runs only while moving; skipped on touch and reduced motion)
+  const bird = document.getElementById('bird');
+  if (!bird || matchMedia('(pointer:coarse),(prefers-reduced-motion:reduce)').matches) return;
+  const svg = bird.firstElementChild;
+  let tx = innerWidth / 2, ty = innerHeight / 2, x = tx, y = ty, dir = 1, raf = 0;
+  const tick = () => {
+    const dx = tx - x, dy = ty - y;
+    x += dx * .09; y += dy * .09;
+    if (Math.abs(dx) > .5) dir = dx < 0 ? -1 : 1;
+    bird.style.transform = `translate3d(${x}px,${y}px,0)`;
+    svg.style.transform = `scaleX(${dir}) rotate(${Math.max(-22, Math.min(22, dy * .35)) * dir}deg)`;
+    raf = Math.abs(dx) + Math.abs(dy) > .4 ? requestAnimationFrame(tick) : 0;
+  };
+  addEventListener('pointermove', e => { tx = e.clientX + 16; ty = e.clientY - 18; if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+})();
