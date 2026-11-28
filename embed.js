@@ -120,8 +120,8 @@
     const say = t => { btn.textContent = t; setTimeout(() => btn.textContent = 'Upload image', 2500); };
     btn.addEventListener('click', () => file.click());
     file.addEventListener('change', async () => {
-      const f = file.files[0], url = (window.ENV || {}).UPLOAD_URL; if (!f) return;
-      if (!url || /YOUR-/.test(url)) return say('Set UPLOAD_URL in env.js');
+      const f = file.files[0], cfg = (window.ENV || {}).UPLOAD_URL; if (!f) return;
+      const url = cfg && !/YOUR-/.test(cfg) ? cfg : '/api/upload';
       if (f.size > 4 * 1024 * 1024) return say('Max 4 MB');
       btn.disabled = true; btn.textContent = 'Uploading...';
       try {
