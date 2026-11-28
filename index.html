@@ -1,55 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cardinal / Home</title>
-  <link rel="icon" type="image/png" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F43F5E">
+<meta name="description" content="Cardinal is a Discord bot for moderation, embeds, tickets and AI.">
+<title>Cardinal | Home</title>
+<link rel="icon" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-  <!-- Cursor-Following Bird -->
-  <div id="cursor-bird" aria-hidden="true">
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M56 22C49 20 43 22 38 26C33 17 22 12 10 14C16 20 19 26 19 31C14 31 9 33 6 36C12 37 17 38 22 37C19 43 13 48 6 51C18 52 30 47 37 38C42 38 48 35 52 30L60 27L56 22Z" fill="#FFF5F5"/>
-      <path d="M52 30L60 27L55 25L52 30Z" fill="#FCA5A5"/>
-    </svg>
-  </div>
-
-  <!-- Floating Navigation Bar -->
-  <nav class="floating-nav">
-    <a href="index.html" class="nav-brand">
-      <img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="Cardinal Logo">
-      <span>Cardinal</span>
-    </a>
-    <div class="nav-links">
-      <a href="index.html" class="nav-link"><i class="fa-solid fa-house"></i> <span>Home</span></a>
-      <a href="commands.html" class="nav-link"><i class="fa-solid fa-terminal"></i> <span>Commands</span></a>
-      <a href="terms.html" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> <span>Terms</span></a>
-      <a href="privacy.html" class="nav-link"><i class="fa-solid fa-shield-halved"></i> <span>Privacy Policy</span></a>
-    </div>
-  </nav>
-
-  <!-- Hero Section -->
-  <main class="hero">
-    <div class="hero-content">
-      <h1 class="hero-title">Give your server wings to take off.</h1>
-      <div class="hero-buttons">
-        <a href="https://discord.com/oauth2/authorize?client_id=1575576830587576441&permissions=8&scope=bot%20applications.commands&integration_type=0" class="btn btn-primary">
-          <i class="fa-brands fa-discord"></i> Invite
-        </a>
-        <a href="https://discord.gg/2HCzduJRZP" class="btn btn-secondary">
-          <i class="fa-solid fa-headset"></i> Support Server
-        </a>
-      </div>
-    </div>
-  </main>
-
-  <script src="script.js"></script>
+<body class="home">
+<div id="bird" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M56 22C49 20 43 22 38 26C33 17 22 12 10 14C16 20 19 26 19 31C14 31 9 33 6 36C12 37 17 38 22 37C19 43 13 48 6 51C18 52 30 47 37 38C42 38 48 35 52 30L60 27L56 22Z" fill="#F43F5E"/><path d="M52 30L60 27L55 25L52 30Z" fill="#FFE4E8"/></svg></div>
+<header class="nav">
+<a class="brand" href="index.html"><img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="" width="32" height="32">Cardinal</a>
+<nav><a href="index.html" aria-current="page">Home</a><a href="commands.html">Commands</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
+</header>
+<main class="hero">
+<h1>Give your server <em>wings</em> to take off.</h1>
+<p class="lead">Moderation, tickets, greetings and an AI assistant, all in one Discord bot.</p>
+<div class="actions"><a class="btn primary" href="https://discord.com/oauth2/authorize?client_id=1575576830587576441&permissions=8&scope=bot%20applications.commands&integration_type=0">Add to Discord</a><a class="btn" href="https://discord.gg/2HCzduJRZP">Support server</a></div>
+<ul class="feats">
+<li><b>AutoMod invites</b>Block Discord invite links with one command.</li>
+<li><b>Tickets</b>Set up a support ticket system in seconds.</li>
+<li><b>Embeds</b>Build clean embeds without writing JSON.</li>
+<li><b>AI assistant</b>Ask questions right inside your server.</li>
+</ul>
+</main>
+<script src="script.js" defer></script>
 </body>
 </html>
