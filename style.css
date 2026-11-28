@@ -14,7 +14,13 @@ html {
 
 body {
   min-height: 100vh;
-  background: linear-gradient(135deg, #2b0909 0%, #7f1d1d 52%, #b91c1c 100%);
+  background-color: #2b0909; /* Fallback color while image loads */
+  background-image: 
+    linear-gradient(rgba(20, 4, 4, 0.62), rgba(20, 4, 4, 0.62)),
+    url("bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   background-attachment: fixed;
   color: #FFF5F5;
   line-height: 1.6;
