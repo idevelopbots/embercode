@@ -126,10 +126,10 @@
       btn.disabled = true; btn.textContent = 'Uploading...';
       try {
         const fd = new FormData(); fd.append('image', f);
-        const r = await fetch(url, { method: 'POST', body: fd }), j = await r.json();
-        if (!r.ok || !j.url) throw 0;
+        const r = await fetch(url, { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.url) throw new Error(j.error || 'Error ' + r.status);
         inp.value = j.url; inp.dispatchEvent(new Event('input', { bubbles: true })); say('Uploaded');
-      } catch { say('Upload failed, try again'); }
+      } catch (e) { say(e.message && !/fetch/i.test(e.message) ? e.message : 'Upload failed, try again'); }
       btn.disabled = false; file.value = '';
     });
     inp.parentElement.append(btn, file);
