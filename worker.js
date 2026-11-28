@@ -28,7 +28,7 @@ export default {
 
     const body = new FormData();
     body.append('image', file);
-    let url = 'https://api.imgbb.com/1/upload?key=' + encodeURIComponent(env.IMGBB_KEY);
+    let url = 'https://api.imgbb.com/1/upload?key=a3f32b3d60c4999baf9d335644402329' + encodeURIComponent(env.IMGBB_KEY);
     if (env.EXPIRATION) url += '&expiration=' + encodeURIComponent(env.EXPIRATION); // seconds, 60 to 15552000
 
     const res = await fetch(url, { method: 'POST', body }).catch(() => null);
