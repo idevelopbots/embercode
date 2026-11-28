@@ -14,10 +14,7 @@ html {
 
 body {
   min-height: 100vh;
-  background-color: #2b0909; /* Fallback color while image loads */
-  background-image: 
-    linear-gradient(rgba(20, 4, 4, 0.62), rgba(20, 4, 4, 0.62)),
-    url("bg.jpg");
+  background-image: url("https://images.alphacoders.com/123/thumb-1920-1233868.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
