@@ -1,0 +1,11 @@
+name = "cardinal-upload"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# Your site's origin(s), comma separated. No trailing slash.
+ALLOWED_ORIGIN = "https://your-site.com"
+# Optional: delete images after N seconds. Leave out to keep them forever.
+# EXPIRATION = "15552000"
+
+# The key is NOT stored here. Set it with:  npx wrangler secret put IMGBB_KEY
