@@ -114,7 +114,7 @@
   });
 
   // Image upload through the proxy (the ImgBB key never reaches the browser)
-  ['ai', 'fi', 'th', 'im'].forEach(id => {
+  ['url', 'au', 'ai', 'fi', 'th', 'im'].forEach(id => {
     const inp = $('#' + id), file = h('input'), btn = h('button', 'mini', 'Upload image');
     file.type = 'file'; file.accept = 'image/*'; file.hidden = true; btn.type = 'button';
     const say = t => { btn.textContent = t; setTimeout(() => btn.textContent = 'Upload image', 2500); };
