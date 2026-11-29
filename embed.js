@@ -2,14 +2,285 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const val = id => $('#' + id).value.trim(), q = JSON.stringify;
   const fields = [], btns = [];
-  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ok = u => /^https?:\/\//i.test(u);
   const USER_PFP_PREVIEW = 'https://i.ibb.co/WNYrq2tL/GSRP-2.png';
   const thumbPreviewUrl = u => (u || '').trim() === '{user.pfp}' ? USER_PFP_PREVIEW : (ok(u) ? u.trim() : '');
   const thumbCodeUrl = u => (u || '').trim() === '{user.pfp}' ? '{user.pfp}' : (ok(u) ? u.trim() : '');
   const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const img = (cls, u) => { const e = h('img', cls); e.src = u; e.alt = ''; e.referrerPolicy = 'no-referrer'; return e; };
+
+  // ===== Full Discord Markdown Parser =====
+  function renderAnsi(raw) {
+    const FG = {
+      30: '#4f545c', 31: '#dc322f', 32: '#859900', 33: '#b58900',
+      34: '#268bd2', 35: '#d33682', 36: '#2aa198', 37: '#ffffff'
+    };
+    const BG = {
+      40: '#002b36', 41: '#cb4b16', 42: '#586e75', 43: '#657b83',
+      44: '#839496', 45: '#6c71c4', 46: '#93a1a1', 47: '#fdf6e3'
+    };
+    let bold = false, under = false, fg = null, bg = null;
+    const parts = raw.split(/((?:\x1b|\\u001b|\\e)\[[0-9;]*m)/gi);
+    let out = '';
+    for (const part of parts) {
+      const m = part.match(/^(?:\x1b|\\u001b|\\e)\[([0-9;]*)m$/i);
+      if (m) {
+        const codes = (m[1] ? m[1].split(';') : ['0']).map(Number);
+        for (const c of codes) {
+          if (c === 0) { bold = false; under = false; fg = null; bg = null; }
+          else if (c === 1) bold = true;
+          else if (c === 4) under = true;
+          else if (c === 22) bold = false;
+          else if (c === 24) under = false;
+          else if (c === 39) fg = null;
+          else if (c === 49) bg = null;
+          else if (FG[c]) fg = FG[c];
+          else if (BG[c]) bg = BG[c];
+        }
+        continue;
+      }
+      if (!part) continue;
+      const styles = [];
+      if (bold) styles.push('font-weight:700');
+      if (under) styles.push('text-decoration:underline');
+      if (fg) styles.push('color:' + fg);
+      if (bg) styles.push('background:' + bg, 'border-radius:2px', 'padding:0 2px');
+      out += styles.length ? `<span style="${styles.join(';')}">${esc(part)}</span>` : esc(part);
+    }
+    return out;
+  }
+
+  function formatTimestamp(sec, style) {
+    const d = new Date(Number(sec) * 1000);
+    if (isNaN(d.getTime())) return esc(`<t:${sec}${style ? ':' + style : ''}>`);
+    const f = style || 'f';
+    let label = '';
+    if (f === 't') label = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    else if (f === 'T') label = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    else if (f === 'd') label = d.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' });
+    else if (f === 'D') label = d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+    else if (f === 'F') label = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    else if (f === 's') label = d.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    else if (f === 'S') label = d.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    else if (f === 'R') {
+      const diff = Math.round((d.getTime() - Date.now()) / 1000);
+      const abs = Math.abs(diff);
+      const rtf = typeof Intl !== 'undefined' && Intl.RelativeTimeFormat ? new Intl.RelativeTimeFormat('en', { numeric: 'auto' }) : null;
+      const fmtRel = (val, unit) => rtf ? rtf.format(val, unit) : (val < 0 ? `${Math.abs(val)} ${unit}s ago` : `in ${val} ${unit}s`);
+      if (abs < 60) label = fmtRel(diff, 'second');
+      else if (abs < 3600) label = fmtRel(Math.round(diff / 60), 'minute');
+      else if (abs < 86400) label = fmtRel(Math.round(diff / 3600), 'hour');
+      else if (abs < 2592000) label = fmtRel(Math.round(diff / 86400), 'day');
+      else if (abs < 31536000) label = fmtRel(Math.round(diff / 2592000), 'month');
+      else label = fmtRel(Math.round(diff / 31536000), 'year');
+    } else {
+      label = d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    const fullTitle = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `<span class="dc-ts" title="${esc(fullTitle)}">${esc(label)}</span>`;
+  }
+
+  function mdInline(raw, opts = {}) {
+    const tokens = [];
+    const stash = html => {
+      const id = `\x00T${tokens.length}\x00`;
+      tokens.push(html);
+      return id;
+    };
+
+    let s = String(raw);
+
+    // 1. Inline code (`...` or ``...``)
+    s = s.replace(/``([^\n]+?)``|`([^`\n]+?)`/g, (_, a, b) => stash(`<code>${esc(a ?? b)}</code>`));
+
+    // 2. Masked links [text](url) or [text](<url>)
+    if (!opts.noLinks) {
+      s = s.replace(/\[([^\]]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/gi, (_, label, url) =>
+        stash(`<a class="dc-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${mdInline(label, { noLinks: true })}</a>`)
+      );
+    }
+
+    // 3. Suppressed embed links <https://...>
+    s = s.replace(/<(https?:\/\/[^>]+)>/gi, (_, url) =>
+      stash(`<a class="dc-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`)
+    );
+
+    // 4. Timestamps <t:UNIX> or <t:UNIX:STYLE>
+    s = s.replace(/<t:(-?\d+)(?::([tTdDfFsSR]))?>/g, (_, ts, style) => stash(formatTimestamp(ts, style)));
+
+    // 5. Mentions & Slash Command Links
+    s = s.replace(/<@!?(\d+)>/g, (_, id) => stash(`<span class="dc-men" title="User ID: ${esc(id)}">@User</span>`));
+    s = s.replace(/<@&(\d+)>/g, (_, id) => stash(`<span class="dc-men role" title="Role ID: ${esc(id)}">@Role</span>`));
+    s = s.replace(/<#(\d+)>/g, (_, id) => stash(`<span class="dc-men" title="Channel ID: ${esc(id)}">#channel</span>`));
+    s = s.replace(/<\/([a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*):(\d+)>/g, (_, name, id) =>
+      stash(`<span class="dc-men" title="Command ID: ${esc(id)}">/${esc(name)}</span>`)
+    );
+
+    // 6. Custom & Animated Emojis <:name:id> / <a:name:id>
+    s = s.replace(/<(a)?:([a-zA-Z0-9_~]+):(\d+)>/g, (_, anim, name, id) => {
+      const ext = anim ? 'gif' : 'webp';
+      const url = `https://cdn.discordapp.com/emojis/${id}.${ext}?size=48&quality=lossless`;
+      return stash(`<img class="dc-emoji" src="${url}" alt=":${esc(name)}:" title=":${esc(name)}:" referrerpolicy="no-referrer">`);
+    });
+
+    // Escape remaining raw HTML characters
+    s = esc(s);
+
+    // 7. Bare URLs
+    if (!opts.noLinks) {
+      s = s.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/gi, (_, pre, url) =>
+        `${pre}<a class="dc-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+      );
+    }
+
+    // 8. Spoilers ||text||
+    s = s.replace(/\|\|(.+?)\|\|/g, '<span class="dc-spoil" tabindex="0" role="button" title="Click to reveal spoiler">$1</span>');
+
+    // 9. Underline combinations + Bold / Italics / Strikethrough
+    s = s.replace(/__\*\*\*(.+?)\*\*\*__/g, '<u><b><i>$1</i></b></u>');
+    s = s.replace(/__\*\*(.+?)\*\*__/g, '<u><b>$1</b></u>');
+    s = s.replace(/__\*(.+?)\*__/g, '<u><i>$1</i></u>');
+    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+    s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|[^\*])\*([^\*\n]+?)\*(?!\*)/g, '$1<i>$2</i>');
+    s = s.replace(/(^|\W)_([^_\n]+?)_(?=\W|$)/g, '$1<i>$2</i>');
+    s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+
+    // Restore stashed HTML tokens
+    s = s.replace(/\x00T(\d+)\x00/g, (_, idx) => tokens[Number(idx)]);
+    return s;
+  }
+
+  function md(src, singleLine = false) {
+    if (!src) return '';
+    if (singleLine) return mdInline(src);
+
+    const blocks = [];
+    const stashBlock = html => {
+      const id = `\x00B${blocks.length}\x00`;
+      blocks.push(html);
+      return id;
+    };
+
+    // Extract multi-line & single-line fenced code blocks first
+    let text = String(src).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```|```([^\n`]+)```/g, (_, lang, multi, single) => {
+      if (single != null) {
+        return stashBlock(`<pre class="dc-pre"><code>${esc(single)}</code></pre>`);
+      }
+      const l = (lang || '').trim().toLowerCase();
+      const body = multi.replace(/\n$/, '');
+      if (l === 'ansi') {
+        return stashBlock(`<pre class="dc-pre ansi"><span class="dc-lang">ANSI</span><code>${renderAnsi(body)}</code></pre>`);
+      }
+      const badge = l ? `<span class="dc-lang">${esc(l)}</span>` : '';
+      return stashBlock(`<pre class="dc-pre">${badge}<code>${esc(body)}</code></pre>`);
+    });
+
+    const lines = text.split('\n');
+    const out = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      // Stashed code block
+      const bMatch = line.trim().match(/^\x00B(\d+)\x00$/);
+      if (bMatch) {
+        out.push(blocks[Number(bMatch[1])]);
+        i++;
+        continue;
+      }
+
+      // Multi-line block quote (>>> ...)
+      if (/^>>>(?:\s|$)/.test(line)) {
+        const rest = [line.replace(/^>>>\s?/, ''), ...lines.slice(i + 1)];
+        out.push(`<blockquote class="dc-quote">${md(rest.join('\n'))}</blockquote>`);
+        break;
+      }
+
+      // Single-line block quote (> ...) - consecutive lines merge into one quote
+      if (/^>(?:\s|$)/.test(line)) {
+        const qLines = [];
+        while (i < lines.length && /^>(?:\s|$)/.test(lines[i])) {
+          qLines.push(lines[i].replace(/^>\s?/, ''));
+          i++;
+        }
+        out.push(`<blockquote class="dc-quote">${md(qLines.join('\n'))}</blockquote>`);
+        continue;
+      }
+
+      // Headings (#, ##, ###) and Subtext (-#)
+      const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      if (hMatch) {
+        const lvl = hMatch[1].length;
+        out.push(`<div class="dc-h dc-h${lvl}">${mdInline(hMatch[2])}</div>`);
+        i++;
+        continue;
+      }
+      const subMatch = line.match(/^-#\s+(.+)$/);
+      if (subMatch) {
+        out.push(`<div class="dc-sub">${mdInline(subMatch[1])}</div>`);
+        i++;
+        continue;
+      }
+
+      // Bulleted list (- item or * item)
+      if (/^[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+          items.push(`<li>${mdInline(lines[i].replace(/^[-*]\s+/, ''))}</li>`);
+          i++;
+        }
+        out.push(`<ul class="dc-ul">${items.join('')}</ul>`);
+        continue;
+      }
+
+      // Numbered list (1. item)
+      if (/^\d+\.\s+/.test(line)) {
+        const items = [];
+        const start = parseInt(line, 10) || 1;
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+          items.push(`<li>${mdInline(lines[i].replace(/^\d+\.\s+/, ''))}</li>`);
+          i++;
+        }
+        out.push(`<ol class="dc-ol" start="${start}">${items.join('')}</ol>`);
+        continue;
+      }
+
+      // Regular line (expand any inline-embedded code blocks if present)
+      const rendered = mdInline(line).replace(/\x00B(\d+)\x00/g, (_, idx) => blocks[Number(idx)]);
+      out.push(rendered);
+      i++;
+    }
+
+    // Join lines cleanly (block elements don't need extra <br> around them)
+    let html = '';
+    for (let j = 0; j < out.length; j++) {
+      const cur = out[j];
+      const isBlock = /^<(?:pre|blockquote|div class="dc-(?:h|sub)"|ul|ol)\b/.test(cur);
+      if (j > 0) {
+        const prev = out[j - 1];
+        const prevBlock = /^<(?:pre|blockquote|div class="dc-(?:h|sub)"|ul|ol)\b/.test(prev);
+        if (!isBlock && !prevBlock) html += '<br>';
+      }
+      html += cur;
+    }
+    return html;
+  }
+
+  // Click or keyboard reveal for ||spoilers||
+  document.addEventListener('click', e => {
+    const sp = e.target.closest('.dc-spoil');
+    if (sp) sp.classList.add('open');
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('dc-spoil')) {
+      e.preventDefault();
+      e.target.classList.add('open');
+    }
+  });
 
   // Tabs
   const group = (btnsSel, onPick) => btnsSel.forEach(b => b.addEventListener('click', () => {
@@ -59,13 +330,13 @@
     pv.append(img('', 'https://i.ibb.co/x8wcVxBW/GSRP-2.png'));
     const m = h('div', 'main'), who = h('div', 'who', '<b>Cardinal</b><span class="app">APP</span><small>Today</small>');
     m.append(who);
-    if (d.content) m.append(h('div', 'txt', md(d.content)));
+    if (d.content) m.append(h('div', 'txt md', md(d.content)));
     if (d.has) {
       const e = h('div', 'emb'); e.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#F43F5E';
       if (d.an) { const a = h('div', 'au'); if (ok(d.ai)) a.append(img('', d.ai)); a.append(h('span', '', esc(d.an))); e.append(a); }
-      if (d.title) { const t = ok(d.url) ? h('a', 'ti', esc(d.title)) : h('div', 'ti', esc(d.title)); if (ok(d.url)) t.href = d.url; e.append(t); }
-      if (d.desc) e.append(h('div', 'de', md(d.desc).replace(/\n/g, '<br>')));
-      if (d.fl.length) { const g = h('div', 'fl'); d.fl.forEach(f => g.append(h('div', f.inline ? 'in' : '', `<b>${esc(f.name)}</b>${md(f.value)}`))); e.append(g); }
+      if (d.title) { const t = ok(d.url) ? h('a', 'ti', md(d.title, true)) : h('div', 'ti', md(d.title, true)); if (ok(d.url)) t.href = d.url; e.append(t); }
+      if (d.desc) e.append(h('div', 'de md', md(d.desc)));
+      if (d.fl.length) { const g = h('div', 'fl'); d.fl.forEach(f => g.append(h('div', (f.inline ? 'in ' : '') + 'md', `<b>${md(f.name, true)}</b>${md(f.value)}`))); e.append(g); }
       if (ok(d.im)) e.append(img('im', d.im));
       const thPv = thumbPreviewUrl(d.th);
       if (thPv) e.append(img('th', thPv));
@@ -459,12 +730,12 @@
     const btnEl = b => h('span', b.style, esc(b.label || 'Button'));
     function view(n) {
       if (n.vis === false) return null;
-      if (n.t === 'text') return h('div', 'v2t', md(n.text).replace(/\n/g, '<br>'));
+      if (n.t === 'text') return h('div', 'v2t md', md(n.text));
       if (n.t === 'sep') return h('div', 'v2s ' + n.spacing + (n.divider ? ' line' : ''));
       if (n.t === 'row') { const r = h('div', 'btns'); n.buttons.forEach(b => r.append(btnEl(b))); return r; }
       if (n.t === 'img') { const g = h('div', 'v2g'); urls(n).forEach(u => g.append(img('', u))); return g; }
       if (n.t === 'sec') {
-        const s = h('div', 'v2sec'); s.append(h('div', 'v2t', md(n.text).replace(/\n/g, '<br>')));
+        const s = h('div', 'v2sec'); s.append(h('div', 'v2t md', md(n.text)));
         if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); }
         else { const thPv = thumbPreviewUrl(n.thumb); if (thPv) s.append(img('', thPv)); }
         return s;
