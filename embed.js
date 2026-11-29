@@ -114,9 +114,8 @@
   });
 
   // Image upload through the proxy (the ImgBB key never reaches the browser)
-  ['url', 'au', 'ai', 'fi', 'th', 'im'].forEach(id => {
-    const inp = $('#' + id), file = h('input'), btn = h('button', 'mini', 'Upload image');
-    file.type = 'file'; file.accept = 'image/*'; file.hidden = true; btn.type = 'button';
+  $$('.up').forEach(btn => {
+    const inp = $('#' + btn.dataset.for), file = btn.nextElementSibling;
     const say = t => { btn.textContent = t; setTimeout(() => btn.textContent = 'Upload image', 2500); };
     btn.addEventListener('click', () => file.click());
     file.addEventListener('change', async () => {
@@ -132,7 +131,6 @@
       } catch (e) { say(e.message && !/fetch/i.test(e.message) ? e.message : 'Upload failed, try again'); }
       btn.disabled = false; file.value = '';
     });
-    inp.parentElement.append(btn, file);
   });
 
   $$('.builder input,.builder textarea').forEach(e => e.addEventListener('input', update));
