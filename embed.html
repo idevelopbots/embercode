@@ -132,15 +132,23 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .modes button[aria-selected=true]{background:var(--r);color:#fff}
 .hint{color:var(--mu);font-size:.85rem;margin:.2rem 0 0}
 .pal{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
-.chip{cursor:grab;user-select:none;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600}
-.chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.14)}
-.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s}
+.chip{cursor:grab;user-select:none;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600;transition:transform .15s,border-color .15s,background .15s}
+.chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.14);transform:translateY(-1px)}
+.chip:active{cursor:grabbing;transform:scale(.97)}
+.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s;position:relative}
 .dz:empty::before{content:"Drop components here";color:var(--mu);font-size:.85rem;text-align:center;padding:1.2rem}
 .dz.over{border-color:var(--r);background:rgba(244,63,94,.09)}
-.dz.nest{background:rgba(255,255,255,.03);margin-top:.2rem}
-.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:rgba(255,255,255,.04)}
-.chd{display:flex;align-items:center;gap:.6rem}.chd b{flex:1;font-size:.9rem}
-.grip{cursor:grab;color:var(--mu);font-size:1.2rem;padding:0 .35rem;user-select:none;line-height:1}
+.dz.nest{background:rgba(255,255,255,.03);margin-top:.2rem;min-height:68px}
+.dz.nest:empty::before{content:"Drop items inside container";padding:.85rem}
+.drop-line{height:3px;border-radius:999px;background:var(--r);box-shadow:0 0 10px var(--r);pointer-events:none;margin:-2px 0}
+.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:rgba(255,255,255,.04);transition:opacity .15s,transform .15s,border-color .15s}
+.card.dragging{opacity:.38;border-color:var(--r)}
+.chd{display:flex;align-items:center;gap:.45rem;cursor:grab;padding:.15rem .2rem;border-radius:8px;user-select:none}
+.chd:hover{background:rgba(255,255,255,.04)}
+.chd:active{cursor:grabbing}
+.chd b{flex:1;font-size:.9rem}
+.grip{color:var(--mu);font-size:1.1rem;padding:0 .25rem;line-height:1;letter-spacing:-1px}
+.mv{padding:.28rem .55rem;font-size:.78rem;line-height:1}
 .v2c{background:#2b2d31;border-left:4px solid var(--r);border-radius:8px;padding:.8rem 1rem;display:grid;gap:.6rem;max-width:520px}
 .v2t{font-size:.92rem;word-break:break-word}
 .v2s{height:10px;display:flex;align-items:center}.v2s.Large{height:26px}.v2s.line::after{content:"";flex:1;border-top:1px solid #4e5058}
@@ -187,7 +195,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 <div class="bgrid" id="v2" hidden>
 <p id="v2warn" style="grid-column:1/-1;color:#fda4af;padding:.8rem 1rem;border:1px solid var(--r);border-radius:12px">The Components V2 code did not load. Upload the latest embed.js to your site, then hard-refresh with Ctrl+Shift+R.</p>
 <section class="panel"><div class="pane">
-<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag the handle on a card to reorder or move it into a container.</p><div class="pal" id="pal"></div></div>
+<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag any card header to reorder or move into a container.</p><div class="pal" id="pal"></div></div>
 <div id="cv"></div>
 </div></section>
 <aside class="panel side">
@@ -341,7 +349,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const FLAG = 32768, STY = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 }, SK = Object.keys(STY);
   const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
     sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
-  let uid = 0, bn = 0;
+  let uid = 0, bn = 0, dragState = null;
+  const line = h('div', 'drop-line');
+  const clearLine = () => { line.remove(); $$('.dz.over').forEach(z => z.classList.remove('over')); };
   const mk = t => ({ id: ++uid, t, ...({
     con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
     sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
@@ -376,13 +386,36 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   }
 
   // ----- Drag and drop
-  function slot(el, e) { let i = 0; for (const c of [...el.children].filter(c => c.classList.contains('card'))) { const r = c.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) i++; else break; } return i; }
+  function canAccept(arr, payload) {
+    if (!payload) return false;
+    if (arr !== nodes && payload.type === 'con') return false;
+    if (payload.kind === 'move' && payload.el && payload.el.contains(arr._el)) return false;
+    return true;
+  }
+  function slot(el, e) {
+    const cards = [...el.children].filter(c => c.classList.contains('card'));
+    let i = 0;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (e.clientY > r.top + r.height / 2) i++; else break;
+    }
+    if (cards[i]) el.insertBefore(line, cards[i]);
+    else el.append(line);
+    return i;
+  }
   function drop(e, arr, el) {
-    e.preventDefault(); e.stopPropagation(); el.classList.remove('over');
-    const [kind, val] = (e.dataTransfer.getData('text/plain') || ':').split(':'); let n, idx = slot(el, e);
-    if (kind === 'new' && DEF[val]) { if (arr !== nodes && val === 'con') return; n = mk(val); }
-    else if (kind === 'move') {
-      const r = find(+val); if (!r) return; n = r.arr[r.i];
+    e.preventDefault(); e.stopPropagation();
+    const raw = (e.dataTransfer.getData('text/plain') || ':').split(':');
+    const kind = dragState ? dragState.kind : raw[0];
+    const val = dragState ? dragState.val : raw[1];
+    let n, idx = slot(el, e);
+    clearLine();
+    if (kind === 'new' && DEF[val]) {
+      if (arr !== nodes && val === 'con') return;
+      n = mk(val);
+    } else if (kind === 'move') {
+      const r = find(+val); if (!r) return;
+      n = r.arr[r.i];
       if (arr !== nodes && n.t === 'con') return;
       if (r.arr === arr && r.i < idx) idx--;
       r.arr.splice(r.i, 1);
@@ -390,16 +423,45 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     arr.splice(idx, 0, n); render();
   }
   function build(el, arr, nested) {
+    arr._el = el;
     el.textContent = ''; el.className = 'dz' + (nested ? ' nest' : '');
-    el.ondragover = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('over'); };
-    el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); };
+    el.ondragover = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!canAccept(arr, dragState)) { e.dataTransfer.dropEffect = 'none'; return; }
+      e.dataTransfer.dropEffect = dragState && dragState.kind === 'new' ? 'copy' : 'move';
+      $$('.dz.over').forEach(z => { if (z !== el) z.classList.remove('over'); });
+      el.classList.add('over');
+      slot(el, e);
+    };
+    el.ondragleave = e => {
+      if (!el.contains(e.relatedTarget)) {
+        el.classList.remove('over');
+        if (line.parentElement === el) line.remove();
+      }
+    };
     el.ondrop = e => drop(e, arr, el);
-    arr.forEach(n => {
+    arr.forEach((n, idx) => {
       const c = h('div', 'card'), hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
-      g.draggable = true; g.title = 'Drag to move'; del.type = 'button';
-      g.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'move:' + n.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setDragImage(c, 12, 12); });
+      hd.draggable = true; hd.title = 'Drag to reorder or move'; del.type = 'button';
+      hd.addEventListener('dragstart', e => {
+        if (e.target.closest('button')) { e.preventDefault(); return; }
+        e.stopPropagation();
+        dragState = { kind: 'move', val: String(n.id), type: n.t, el: c };
+        e.dataTransfer.setData('text/plain', 'move:' + n.id);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setDragImage(c, 24, 20);
+        requestAnimationFrame(() => c.classList.add('dragging'));
+      });
+      hd.addEventListener('dragend', () => { c.classList.remove('dragging'); dragState = null; clearLine(); });
+
+      const up = h('button', 'mini mv', '↑'), dn = h('button', 'mini mv', '↓');
+      up.type = 'button'; up.title = 'Move up'; up.disabled = idx === 0;
+      dn.type = 'button'; dn.title = 'Move down'; dn.disabled = idx === arr.length - 1;
+      up.addEventListener('click', () => { [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; render(); });
+      dn.addEventListener('click', () => { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; render(); });
+
       del.addEventListener('click', () => { const r = find(n.id); r.arr.splice(r.i, 1); render(); });
-      hd.append(g, h('b', '', DEF[n.t][0]), del); c.append(hd); body(c, n); el.append(c);
+      hd.append(g, h('b', '', DEF[n.t][0]), up, dn, del); c.append(hd); body(c, n); el.append(c);
     });
   }
   function body(c, n) {
@@ -425,7 +487,12 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const pal = $('#pal');
   Object.keys(DEF).forEach(t => {
     const c = h('div', 'chip', DEF[t][0]); c.draggable = true; c.title = DEF[t][1]; c.tabIndex = 0;
-    c.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'new:' + t); e.dataTransfer.effectAllowed = 'copy'; });
+    c.addEventListener('dragstart', e => {
+      dragState = { kind: 'new', val: t, type: t };
+      e.dataTransfer.setData('text/plain', 'new:' + t);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    c.addEventListener('dragend', () => { dragState = null; clearLine(); });
     const add = () => { nodes.push(mk(t)); render(); };
     c.addEventListener('click', add); c.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
     pal.append(c);
