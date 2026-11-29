@@ -38,6 +38,37 @@
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+
+    /* Search & Dropdown Layout */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .controls #q {
+      flex: 1;
+      min-width: 200px;
+      margin: 0;
+    }
+    .controls select {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: inherit;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .controls select option {
+      background: #18181b;
+      color: #ffffff;
+    }
+    .controls select:focus {
+      border-color: #F43F5E;
+    }
   </style>
 </head>
 <body class="">
@@ -59,17 +90,24 @@
   <main class="wrap">
     <h1>Commands</h1>
     <p class="lead">All slash commands and the permission each one needs.</p>
-    <input id="q" type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off">
+
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off">
+      <select id="perm-filter" aria-label="Filter by permission">
+        <option value="all">All Permissions</option>
+      </select>
+    </div>
 
     <ul class="cmds" id="cmds">
 
       <!-- COPY & PASTE TEMPLATE FOR NEW COMMANDS:
       p1 = Green | p2 = Yellow | p3 = Orange | p4 = Red | p5 = Light Blue
+      (Any new permission text inside <span class="pill ..."> will automatically appear in the dropdown!)
 
       <li data-s="/command-name Command description here.">
         <code>/command-name</code>
         <p>Command description here.</p>
-        <span class="pill p1">Permission</span>
+        <span class="pill p1">New Permission Name</span>
       </li>
       -->
 
@@ -163,5 +201,57 @@
   </main>
 
   <script src="script.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const searchInput = document.getElementById("q");
+      const permSelect = document.getElementById("perm-filter");
+      const cards = Array.from(document.querySelectorAll("#cmds li"));
+      const noneMsg = document.getElementById("none");
+
+      // 1. Auto-detect all unique pill labels from your cards and populate the dropdown
+      const uniquePills = [...new Set(
+        cards
+          .map(card => card.querySelector(".pill")?.textContent.trim())
+          .filter(Boolean)
+      )];
+
+      uniquePills.forEach(perm => {
+        const option = document.createElement("option");
+        option.value = perm.toLowerCase();
+        option.textContent = perm;
+        permSelect.appendChild(option);
+      });
+
+      // 2. Filter cards by both search text and selected dropdown pill
+      function filterCommands() {
+        const query = searchInput.value.toLowerCase().trim();
+        const selectedPerm = permSelect.value;
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+          const searchText = (card.getAttribute("data-s") || card.textContent).toLowerCase();
+          const cardPerm = (card.querySelector(".pill")?.textContent.trim() || "").toLowerCase();
+
+          const matchesSearch = !query || searchText.includes(query);
+          const matchesPerm = selectedPerm === "all" || cardPerm === selectedPerm;
+
+          if (matchesSearch && matchesPerm) {
+            card.hidden = false;
+            visibleCount++;
+          } else {
+            card.hidden = true;
+          }
+        });
+
+        if (noneMsg) {
+          noneMsg.hidden = visibleCount > 0;
+        }
+      }
+
+      // Override/sync with any existing search listeners
+      searchInput.addEventListener("input", () => setTimeout(filterCommands, 0));
+      permSelect.addEventListener("change", filterCommands);
+    });
+  </script>
 </body>
 </html>
