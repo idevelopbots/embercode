@@ -402,7 +402,8 @@
         const fd = new FormData(); fd.append('image', f);
         const r = await fetch(url, { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
         if (!r.ok || !j.url) throw new Error(j.error || 'Error ' + r.status);
-        inp.value = inp.tagName === 'TEXTAREA' && inp.value.trim() ? inp.value.trim() + '\n' + j.url : j.url; inp.dispatchEvent(new Event('input', { bubbles: true })); say('Uploaded');
+        inp.value = j.url;
+        inp.dispatchEvent(new Event('input', { bubbles: true })); say('Uploaded');
       } catch (e) { say(e.message && !/fetch/i.test(e.message) ? e.message : 'Upload failed, try again'); }
       btn.disabled = false; file.value = '';
     });
@@ -423,10 +424,19 @@
     const mk = t => ({ id: ++uid, t, vis: true, min: false, ...({
       con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
       sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
-      sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { urls: '' } }[t]) });
+      sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { items: [''] } }[t]) });
     const nodes = [];
     const find = (id, arr = nodes) => { for (let i = 0; i < arr.length; i++) { if (arr[i].id === id) return { arr, i }; if (arr[i].kids) { const r = find(id, arr[i].kids); if (r) return r; } } };
-    const urls = n => n.urls.split('\n').map(s => s.trim()).filter(ok).slice(0, 10);
+    const ensureImgItems = n => {
+      if (!Array.isArray(n.items)) {
+        const legacy = typeof n.urls === 'string' ? n.urls.split('\n').map(s => s.trim()).filter(Boolean) : [];
+        n.items = legacy.length ? legacy.slice(0, 10) : [''];
+        delete n.urls;
+      }
+      if (!n.items.length) n.items.push('');
+      return n.items;
+    };
+    const urls = n => ensureImgItems(n).map(s => s.trim()).filter(ok).slice(0, 10);
 
     function summary(n) {
       if (n.t === 'con') { const k = n.kids.length; return k === 1 ? '1 component' : k + ' components'; }
@@ -477,14 +487,14 @@
     }));
 
     function fld(p, o, k, name, type, opts, redraw, onEdit) {
-      const l = h('label', type === 'check' ? 'chk' : ''), area = type === 'area' || type === 'urls'; let i;
+      const l = h('label', type === 'check' ? 'chk' : ''), area = type === 'area'; let i;
       if (type === 'select') { i = h('select'); opts.forEach(x => i.add(new Option(x, x))); i.value = o[k]; }
       else if (area) { i = h('textarea'); i.rows = 3; i.value = o[k]; }
-      else { i = h('input'); i.type = type === 'check' ? 'checkbox' : type === 'color' ? 'color' : 'text'; if (type === 'check') { i.className = 'tog'; i.checked = o[k]; } else i.value = o[k]; }
+      else { i = h('input'); i.type = type === 'check' ? 'checkbox' : type === 'color' ? 'color' : 'text'; if (type === 'check') { i.className = 'tog'; i.checked = o[k]; } else { i.value = o[k]; if (type === 'url') i.placeholder = 'https://...'; } }
       i.addEventListener('input', () => { o[k] = type === 'check' ? i.checked : i.value; if (onEdit) onEdit(); if (!redraw) update(); });
       if (redraw) i.addEventListener('change', render);
       type === 'check' ? l.append(h('span', '', name), i) : l.append(name, i);
-      if (type === 'url' || type === 'urls') {
+      if (type === 'url') {
         const b = h('button', 'mini', 'Upload image'), f = h('input'); b.type = 'button'; f.type = 'file'; f.accept = 'image/*'; f.hidden = true;
         l.append(b, f); wire(b, i, f);
       }
@@ -691,7 +701,44 @@
     function body(c, n, onEdit) {
       if (n.t === 'text') fld(c, n, 'text', 'Text (supports markdown)', 'area', null, false, onEdit);
       if (n.t === 'sep') { fld(c, n, 'divider', 'Show divider line', 'check', null, false, onEdit); fld(c, n, 'spacing', 'Spacing', 'select', ['Small', 'Large'], false, onEdit); }
-      if (n.t === 'img') fld(c, n, 'urls', 'Image URLs (one per line, max 10)', 'urls', null, false, onEdit);
+      if (n.t === 'img') {
+        const items = ensureImgItems(n);
+        items.forEach((u, i) => {
+          const x = h('div', 'item');
+          const l = h('label', '', `Image ${i + 1} URL`);
+          const inp = h('input');
+          inp.type = 'text';
+          inp.placeholder = 'https://...';
+          inp.value = u;
+          inp.addEventListener('input', () => {
+            items[i] = inp.value;
+            if (onEdit) onEdit();
+            update();
+          });
+          const upBtn = h('button', 'mini', 'Upload image');
+          upBtn.type = 'button';
+          const file = h('input');
+          file.type = 'file';
+          file.accept = 'image/*';
+          file.hidden = true;
+          l.append(inp, upBtn, file);
+          wire(upBtn, inp, file);
+          x.append(l);
+          if (items.length > 1) {
+            const d = h('button', 'mini del', 'Remove image');
+            d.type = 'button';
+            d.addEventListener('click', () => { items.splice(i, 1); render(); });
+            x.append(d);
+          }
+          c.append(x);
+        });
+        if (items.length < 10) {
+          const a = h('button', 'mini', 'Add image');
+          a.type = 'button';
+          a.addEventListener('click', () => { items.push(''); render(); });
+          c.append(a);
+        }
+      }
       if (n.t === 'row') {
         n.buttons.forEach((b, i) => {
           const x = h('div', 'item'); fld(x, b, 'label', 'Label', 'text'); fld(x, b, 'style', 'Style', 'select', SK); fld(x, b, 'url', 'URL (Link style only)', 'text');
