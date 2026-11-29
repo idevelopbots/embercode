@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="">
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -22,7 +22,8 @@
 <main class="wrap builder">
 <h1>Embed builder</h1>
 <p class="lead">Design your embed, watch the preview update, then copy the JSON.</p>
-<div class="tabs modes" role="tablist"><button data-m="classic" aria-selected="true">Classic embed</button><button data-m="v2" aria-selected="false">Components V2</button></div>
+<input type="radio" name="mode" id="m-c" class="vh" checked><input type="radio" name="mode" id="m-v" class="vh">
+<div class="modes"><label for="m-c" tabindex="0">Classic embed</label><label for="m-v" tabindex="0">Components V2</label></div>
 <div class="bgrid" id="classic">
 <section class="panel">
 <div class="tabs" role="tablist"><button role="tab" data-t="c" aria-selected="1">Content</button><button role="tab" data-t="a" aria-selected="false">Author</button><button role="tab" data-t="f" aria-selected="false">Footer</button><button role="tab" data-t="l" aria-selected="false">Fields</button><button role="tab" data-t="i" aria-selected="false">Images</button><button role="tab" data-t="b" aria-selected="false">Buttons</button></div>
@@ -45,8 +46,8 @@
 <pre id="cd" class="code" hidden></pre>
 </aside>
 </div>
-<div class="bgrid" id="v2" hidden>
-<p id="v2warn" hidden style="grid-column:1/-1;color:#fda4af;padding:.8rem 1rem;border:1px solid var(--r);border-radius:12px">The Components V2 code did not load. Upload the latest embed.js to your site, then hard-refresh with Ctrl+Shift+R.</p>
+<div class="bgrid" id="v2">
+<p id="v2warn" style="grid-column:1/-1;color:#fda4af;padding:.8rem 1rem;border:1px solid var(--r);border-radius:12px">The Components V2 code did not load. Upload the latest embed.js to your site, then hard-refresh with Ctrl+Shift+R.</p>
 <section class="panel"><div class="pane">
 <div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag the handle on a card to reorder or move it into a container.</p><div class="pal" id="pal"></div></div>
 <div id="cv"></div>
@@ -58,17 +59,8 @@
 </aside>
 </div>
 </main>
-<script>
-(function(){var bs=document.querySelectorAll('.modes [data-m]');
-for(var i=0;i<bs.length;i++)bs[i].addEventListener('click',function(){
-var m=this.getAttribute('data-m');
-for(var j=0;j<bs.length;j++)bs[j].setAttribute('aria-selected',bs[j]===this);
-document.getElementById('classic').hidden=m!=='classic';
-document.getElementById('v2').hidden=m!=='v2';
-document.getElementById('v2warn').hidden=!(m==='v2'&&!window.CB_V2);});})();
-</script>
 <script src="script.js" defer></script>
-<script src="env.js?v=4" defer></script>
-<script src="embed.js?v=4" defer></script>
+<script src="env.js?v=5" defer></script>
+<script src="embed.js?v=5" defer></script>
 </body>
 </html>
