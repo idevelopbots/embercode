@@ -113,3 +113,20 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 @media(max-width:860px){.bgrid{grid-template-columns:1fr}.side{position:static}}
 [hidden]{display:none!important}
 .emb .im{max-height:300px;width:auto;object-fit:contain}
+.modes{width:max-content;max-width:100%;margin-top:1.4rem;border:1px solid var(--bd);border-radius:999px;padding:.25rem;background:rgba(18,10,13,.78)}
+.hint{color:var(--mu);font-size:.85rem;margin:.2rem 0 0}
+.pal{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+.chip{cursor:grab;user-select:none;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600}
+.chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.14)}
+.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s}
+.dz:empty::before{content:"Drop components here";color:var(--mu);font-size:.85rem;text-align:center;padding:1.2rem}
+.dz.over{border-color:var(--r);background:rgba(244,63,94,.09)}
+.dz.nest{background:rgba(255,255,255,.03);margin-top:.2rem}
+.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:rgba(255,255,255,.04)}
+.chd{display:flex;align-items:center;gap:.6rem}.chd b{flex:1;font-size:.9rem}
+.grip{cursor:grab;color:var(--mu);font-size:1.2rem;padding:0 .35rem;user-select:none;line-height:1}
+.v2c{background:#2b2d31;border-left:4px solid var(--r);border-radius:8px;padding:.8rem 1rem;display:grid;gap:.6rem;max-width:520px}
+.v2t{font-size:.92rem;word-break:break-word}
+.v2s{height:10px;display:flex;align-items:center}.v2s.Large{height:26px}.v2s.line::after{content:"";flex:1;border-top:1px solid #4e5058}
+.v2sec{display:flex;gap:1rem;align-items:center;justify-content:space-between}.v2sec .v2t{flex:1}.v2sec img{width:80px;height:80px;object-fit:cover;border-radius:8px}
+.v2g{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px}.v2g img{width:100%;max-height:220px;object-fit:cover;border-radius:8px}
