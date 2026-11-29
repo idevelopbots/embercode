@@ -11,6 +11,34 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* Pill Permission Colors */
+    .pill.p1 {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .pill.p2 {
+      background: rgba(234, 179, 8, 0.15);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+    }
+    .pill.p3 {
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+    }
+    .pill.p4 {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .pill.p5 {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+  </style>
 </head>
 <body class="">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -36,23 +64,25 @@
     <ul class="cmds" id="cmds">
 
       <!-- COPY & PASTE TEMPLATE FOR NEW COMMANDS:
+      p1 = Green | p2 = Yellow | p3 = Orange | p4 = Red | p5 = Light Blue
+
       <li data-s="/command-name Command description here.">
         <code>/command-name</code>
         <p>Command description here.</p>
-        <span class="pill p0">Permission</span>
+        <span class="pill p1">Permission</span>
       </li>
       -->
 
       <li data-s="/plus-request Request plus features, covered by the owner. (Per-server only)">
         <code>/plus-request</code>
         <p>Request plus features, covered by the owner. (Per-server only)</p>
-        <span class="pill p0">Only in Support Server</span>
+        <span class="pill p5">Only in Support Server</span>
       </li>
 
       <li data-s="/invite Get an invite link to add Cardinal to your server.">
         <code>/invite</code>
         <p>Get an invite link to add Cardinal to your server.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
       <li data-s="/ask Ask the configured AI assistant questions.">
@@ -64,19 +94,19 @@
       <li data-s="/updates-enable Let Cardinal create an Administrator-set channel and post essential updates there.">
         <code>/updates-enable</code>
         <p>Let Cardinal create an Administrator-set channel and post essential updates there.</p>
-        <span class="pill p2">Administrator</span>
+        <span class="pill p3">Administrator</span>
       </li>
 
       <li data-s="/updates-disable Revoke the update channels.">
         <code>/updates-disable</code>
         <p>Revoke the update channels.</p>
-        <span class="pill p2">Administrator</span>
+        <span class="pill p3">Administrator</span>
       </li>
 
       <li data-s="/automod-invites Add a regex to AutoMod that catches Discord invites.">
         <code>/automod-invites</code>
         <p>Add a regex to AutoMod that catches Discord invites.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
       <li data-s="/honeypot Configure the honeypot, as well as the logging channel.">
@@ -85,46 +115,46 @@
         <span class="pill p2">Manage Server</span>
       </li>
 
-      <li data-s="/embed-create Create embeds using Cardinal's embed creator..">
+      <li data-s="/embed-create Create embeds using Cardinal's embed creator.">
         <code>/embed-create</code>
         <p>Create embeds using Cardinal's embed creator.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
       <li data-s="/report Report a server for misusing Cardinal. We log the server IDs.">
         <code>/report</code>
         <p>Report a server for misusing Cardinal. We log the server IDs.</p>
-        <span class="pill p0">Only in Support Server</span>
+        <span class="pill p5">Only in Support Server</span>
       </li>
 
       <li data-s="/force-leave Make Cardinal leave a server.">
         <code>/force-leave</code>
         <p>Make Cardinal leave a server.</p>
-        <span class="pill p3">Developer Access</span>
+        <span class="pill p4">Developer Access</span>
       </li>
 
       <li data-s="/greet Configure a channel to greet new users.">
         <code>/greet</code>
         <p>Configure a channel to greet new users.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
       <li data-s="/greet-customize Customize welcome messages.">
         <code>/greet-customize</code>
         <p>Customize your welcome message, welcome users via embed or plain text.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
       <li data-s="/support-setup Set up a ticket system.">
         <code>/support-setup</code>
         <p>Set up a simple ticket system.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
-      <li data-s="/command-name Command description here.">
+      <li data-s="/activity-check Ping everyone and have them react, see who's active.">
         <code>/activity-check</code>
         <p>Ping everyone and have them react, see who's active.</p>
-        <span class="pill p1">Manage Server</span>
+        <span class="pill p2">Manage Server</span>
       </li>
 
     </ul>
