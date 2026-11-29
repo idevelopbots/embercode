@@ -38,6 +38,42 @@
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+    /* New Permission Colors (p6 - p12) */
+    .pill.p6 {
+      background: rgba(236, 72, 153, 0.15);
+      color: #ec4899;
+      border: 1px solid rgba(236, 72, 153, 0.35);
+    }
+    .pill.p7 {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .pill.p8 {
+      background: rgba(132, 204, 22, 0.15);
+      color: #84cc16;
+      border: 1px solid rgba(132, 204, 22, 0.35);
+    }
+    .pill.p9 {
+      background: rgba(168, 85, 247, 0.15);
+      color: #a855f7;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+    .pill.p10 {
+      background: rgba(192, 132, 252, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(192, 132, 252, 0.35);
+    }
+    .pill.p11 {
+      background: rgba(45, 212, 191, 0.15);
+      color: #2dd4bf;
+      border: 1px solid rgba(45, 212, 191, 0.35);
+    }
+    .pill.p12 {
+      background: rgba(251, 191, 36, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
 
     /* Search & Dropdown Layout */
     .controls {
@@ -102,6 +138,7 @@
 
       <!-- COPY & PASTE TEMPLATE FOR NEW COMMANDS:
       p1 = Green | p2 = Yellow | p3 = Orange | p4 = Red | p5 = Light Blue
+      p6 = Pink (Manage Channels) | p7 = Red (Manage Roles) | p8 = Lime Green (Manage Expressions) | p9 = Purple (Manage Webhooks) | p10 = Light Purple (Manage Members)
       (Any new permission text inside <span class="pill ..."> will automatically appear in the dropdown!)
 
       <li data-s="/command-name Command description here.">
@@ -205,6 +242,37 @@
         <code>/server-list</code>
         <p>List the servers that Cardinal is in.</p>
         <span class="pill p4">Developer Access</span>
+      </li>
+
+      <!-- Examples using the new p6-p12 classes -->
+      <li data-s="/manage-channels-example Example command requiring Manage Channels">
+        <code>/manage-channels-example</code>
+        <p>Example command using the new Manage Channels permission.</p>
+        <span class="pill p6">Manage Channels</span>
+      </li>
+
+      <li data-s="/manage-roles-example Example command requiring Manage Roles">
+        <code>/manage-roles-example</code>
+        <p>Example command using the new Manage Roles permission.</p>
+        <span class="pill p7">Manage Roles</span>
+      </li>
+
+      <li data-s="/manage-expressions-example Example command requiring Manage Expressions">
+        <code>/manage-expressions-example</code>
+        <p>Example command using the new Manage Expressions permission.</p>
+        <span class="pill p8">Manage Expressions</span>
+      </li>
+
+      <li data-s="/manage-webhooks-example Example command requiring Manage Webhooks">
+        <code>/manage-webhooks-example</code>
+        <p>Example command using the new Manage Webhooks permission.</p>
+        <span class="pill p9">Manage Webhooks</span>
+      </li>
+
+      <li data-s="/manage-members-example Example command requiring Manage Members">
+        <code>/manage-members-example</code>
+        <p>Example command using the new Manage Members permission.</p>
+        <span class="pill p10">Manage Members</span>
       </li>
       
     </ul>
