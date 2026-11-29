@@ -147,17 +147,27 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .dz.over{border-color:var(--r);background:rgba(244,63,94,.07);box-shadow:inset 0 0 24px rgba(244,63,94,.1)}
 .dz.nest{background:rgba(255,255,255,.025);margin-top:.2rem;min-height:72px}
 .dz.nest:empty::before{content:"Drop items inside container";padding:.9rem}
-.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.65rem;background:#190e12;transition:border-color .18s,box-shadow .18s,opacity .2s,background .18s;min-width:0}
+.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.65rem;background:#190e12;transition:border-color .18s,box-shadow .18s,opacity .2s,background .18s,padding .18s,border-radius .18s;min-width:0}
 .card:hover{border-color:rgba(255,255,255,.16);background:#1d1015}
 .card.muted{opacity:.5;border-style:dashed}
+.card.min{padding:.52rem .75rem;border-radius:999px;gap:0;background:#170d11}
 .card.block-pop{animation:bpop .26s cubic-bezier(.16,1,.3,1) both}
 @keyframes bpop{from{opacity:0;transform:scale(.95) translateY(-6px)}to{opacity:1;transform:none}}
 .chd{display:flex;align-items:center;gap:.4rem;cursor:grab;user-select:none;touch-action:none;padding:.2rem .3rem;margin:-.2rem -.3rem;border-radius:10px;min-width:0;flex-wrap:wrap;transition:background .15s}
 .chd:hover{background:rgba(255,255,255,.04)}
 .chd:active{cursor:grabbing}
-.chd b{flex:1;font-size:.9rem;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grip{color:var(--mu);font-size:1.2rem;padding:0 .2rem;line-height:1;flex:none;transition:color .15s}
+.ctitle{flex:1;min-width:60px;display:flex;align-items:center;gap:.45rem;overflow:hidden}
+.ctitle b{font-size:.9rem;white-space:nowrap;flex:none}
+.csub{font-size:.8rem;font-weight:600;color:var(--r3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.92}
+.csub::before{content:"·";margin-right:.45rem;color:var(--mu)}
+.card:not(.min) .csub{display:none}
+.grip{color:var(--mu);font-size:1.2rem;padding:0 .15rem;line-height:1;flex:none;transition:color .15s}
 .chd:hover .grip{color:#fff}
+.colbtn{font:700 .75rem inherit;font-family:inherit;color:var(--mu);background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:999px;width:24px;height:24px;display:inline-grid;place-items:center;cursor:pointer;flex:none;transition:background .15s,color .15s,transform .18s}
+.colbtn:hover{background:rgba(255,255,255,.14);color:#fff}
+.card.min .colbtn{transform:rotate(-90deg)}
+.cbody{display:grid;gap:.65rem;min-width:0}
+.card.min .cbody{display:none}
 .builder label.vis{display:inline-flex;align-items:center;gap:.38rem;font-size:.76rem;color:var(--mu);cursor:pointer;user-select:none;padding:.22rem .5rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--bd);flex:none}
 .builder label.vis:hover{background:rgba(255,255,255,.1);color:#fff}
 .vis .tog{width:28px;height:16px}
@@ -219,7 +229,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 <div class="bgrid" id="v2" hidden>
 <p id="v2warn" style="grid-column:1/-1;color:#fda4af;padding:.8rem 1rem;border:1px solid var(--r);border-radius:12px">The Components V2 code did not load. Upload the latest embed.js to your site, then hard-refresh with Ctrl+Shift+R.</p>
 <section class="panel"><div class="pane">
-<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag any block header or use the arrows to reorder.</p><div class="pal" id="pal"></div></div>
+<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Click any header to minimize, or drag to reorder.</p><div class="pal" id="pal"></div></div>
 <div id="cv"></div>
 </div></section>
 <aside class="panel side">
@@ -374,12 +384,25 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
     sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
   let uid = 0, bn = 0, popId = null;
-  const mk = t => ({ id: ++uid, t, vis: true, ...({
+  const mk = t => ({ id: ++uid, t, vis: true, min: false, ...({
     con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
     sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
     sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { urls: '' } }[t]) });
   const nodes = [];
   const find = (id, arr = nodes) => { for (let i = 0; i < arr.length; i++) { if (arr[i].id === id) return { arr, i }; if (arr[i].kids) { const r = find(id, arr[i].kids); if (r) return r; } } };
+  const urls = n => n.urls.split('\n').map(s => s.trim()).filter(ok).slice(0, 10);
+
+  function summary(n) {
+    if (n.t === 'con') { const k = n.kids.length; return k === 1 ? '1 component' : k + ' components'; }
+    if (n.t === 'row') { const b = n.buttons.length; return b === 1 ? '1 button' : b + ' buttons'; }
+    if (n.t === 'img') { const u = urls(n).length; return u === 1 ? '1 image' : u + ' images'; }
+    if (n.t === 'sep') return n.spacing + (n.divider ? ' · line' : '');
+    if (n.t === 'text' || n.t === 'sec') {
+      const s = n.text.replace(/\s+/g, ' ').trim();
+      return s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'Empty';
+    }
+    return '';
+  }
 
   // ----- FLIP smooth reorder animation
   function animateReorder(mutateFn) {
@@ -420,12 +443,12 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   }));
 
   // ----- Field helper
-  function fld(p, o, k, name, type, opts, redraw) {
+  function fld(p, o, k, name, type, opts, redraw, onEdit) {
     const l = h('label', type === 'check' ? 'chk' : ''), area = type === 'area' || type === 'urls'; let i;
     if (type === 'select') { i = h('select'); opts.forEach(x => i.add(new Option(x, x))); i.value = o[k]; }
     else if (area) { i = h('textarea'); i.rows = 3; i.value = o[k]; }
     else { i = h('input'); i.type = type === 'check' ? 'checkbox' : type === 'color' ? 'color' : 'text'; if (type === 'check') { i.className = 'tog'; i.checked = o[k]; } else i.value = o[k]; }
-    i.addEventListener('input', () => { o[k] = type === 'check' ? i.checked : i.value; if (!redraw) update(); });
+    i.addEventListener('input', () => { o[k] = type === 'check' ? i.checked : i.value; if (onEdit) onEdit(); if (!redraw) update(); });
     if (redraw) i.addEventListener('change', render);
     type === 'check' ? l.append(h('span', '', name), i) : l.append(name, i);
     if (type === 'url' || type === 'urls') {
@@ -575,17 +598,39 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     zones.set(el, arr);
     el.textContent = ''; el.className = 'dz' + (nested ? ' nest' : '');
     arr.forEach((n, idx) => {
-      const c = h('div', 'card' + (n.vis === false ? ' muted' : '') + (popId === n.id ? ' block-pop' : ''));
+      const c = h('div', 'card' + (n.vis === false ? ' muted' : '') + (n.min ? ' min' : '') + (popId === n.id ? ' block-pop' : ''));
       c.dataset.id = n.id;
       const hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
-      hd.title = 'Drag block to reorder or snap into a container'; del.type = 'button';
+      hd.title = 'Click to minimize/expand, or drag to reorder'; del.type = 'button';
+
+      const col = h('button', 'colbtn', '&#9662;');
+      col.type = 'button';
+      col.title = n.min ? 'Expand component' : 'Minimize component';
+      col.setAttribute('aria-expanded', String(!n.min));
+
+      const sub = h('span', 'csub', esc(summary(n)));
+      const refreshSub = () => { sub.textContent = summary(n); };
+
+      const toggleMin = () => {
+        n.min = !n.min;
+        refreshSub();
+        c.classList.toggle('min', n.min);
+        col.title = n.min ? 'Expand component' : 'Minimize component';
+        col.setAttribute('aria-expanded', String(!n.min));
+      };
+
+      col.addEventListener('click', toggleMin);
       hd.addEventListener('pointerdown', e => startBlockDrag(e, {
         kind: 'move',
         type: n.t,
         node: n,
         sourceEl: c,
-        ghostEl: c
+        ghostEl: c,
+        onClick: toggleMin
       }));
+
+      const titleWrap = h('div', 'ctitle');
+      titleWrap.append(h('b', '', DEF[n.t][0]), sub);
 
       const visLbl = h('label', 'vis'), visInp = h('input');
       visLbl.title = 'Toggle visibility in preview & JSON';
@@ -604,13 +649,17 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       dn.addEventListener('click', () => animateReorder(() => { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; render(); }));
 
       del.addEventListener('click', () => animateReorder(() => { const r = find(n.id); r.arr.splice(r.i, 1); render(); }));
-      hd.append(g, h('b', '', DEF[n.t][0]), visLbl, up, dn, del); c.append(hd); body(c, n); el.append(c);
+      hd.append(g, col, titleWrap, visLbl, up, dn, del);
+      const bd = h('div', 'cbody');
+      body(bd, n, refreshSub);
+      c.append(hd, bd);
+      el.append(c);
     });
   }
-  function body(c, n) {
-    if (n.t === 'text') fld(c, n, 'text', 'Text (supports markdown)', 'area');
-    if (n.t === 'sep') { fld(c, n, 'divider', 'Show divider line', 'check'); fld(c, n, 'spacing', 'Spacing', 'select', ['Small', 'Large']); }
-    if (n.t === 'img') fld(c, n, 'urls', 'Image URLs (one per line, max 10)', 'urls');
+  function body(c, n, onEdit) {
+    if (n.t === 'text') fld(c, n, 'text', 'Text (supports markdown)', 'area', null, false, onEdit);
+    if (n.t === 'sep') { fld(c, n, 'divider', 'Show divider line', 'check', null, false, onEdit); fld(c, n, 'spacing', 'Spacing', 'select', ['Small', 'Large'], false, onEdit); }
+    if (n.t === 'img') fld(c, n, 'urls', 'Image URLs (one per line, max 10)', 'urls', null, false, onEdit);
     if (n.t === 'row') {
       n.buttons.forEach((b, i) => {
         const x = h('div', 'item'); fld(x, b, 'label', 'Label', 'text'); fld(x, b, 'style', 'Style', 'select', SK); fld(x, b, 'url', 'URL (Link style only)', 'text');
@@ -619,7 +668,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       if (n.buttons.length < 5) { const a = h('button', 'mini', 'Add button'); a.type = 'button'; a.addEventListener('click', () => { n.buttons.push({ label: 'Button', style: 'Primary', url: '' }); render(); }); c.append(a); }
     }
     if (n.t === 'sec') {
-      fld(c, n, 'text', 'Text', 'area'); fld(c, n, 'acc', 'Accessory', 'select', ['button', 'thumbnail'], true);
+      fld(c, n, 'text', 'Text', 'area', null, false, onEdit); fld(c, n, 'acc', 'Accessory', 'select', ['button', 'thumbnail'], true);
       if (n.acc === 'button') { fld(c, n, 'label', 'Button label', 'text'); fld(c, n, 'style', 'Style', 'select', SK); fld(c, n, 'url', 'URL (Link style only)', 'text'); }
       else fld(c, n, 'thumb', 'Thumbnail URL', 'url');
     }
@@ -659,7 +708,6 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); } else if (ok(n.thumb)) s.append(img('', n.thumb)); return s; }
     const c = h('div', 'v2c'); c.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#F43F5E'; n.kids.forEach(k => { const v = view(k); if (v) c.append(v); }); return c;
   }
-  const urls = n => n.urls.split('\n').map(s => s.trim()).filter(ok).slice(0, 10);
 
   // ----- JSON output
   const bt = b => { const c = { type: 2, style: STY[b.style], label: b.label || 'Button' }; if (b.style === 'Link') c.url = ok(b.url) ? b.url : 'https://example.com'; else c.custom_id = 'btn_' + (++bn); return c; };
