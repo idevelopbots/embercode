@@ -247,6 +247,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code>$1</code>');
   const ok = u => /^https?:\/\//i.test(u);
+  const USER_PFP_PREVIEW = 'https://i.ibb.co/WNYrq2tL/GSRP-2.png';
+  const thumbPreviewUrl = u => u.trim() === '{user.pfp}' ? USER_PFP_PREVIEW : (ok(u) ? u.trim() : '');
+  const thumbCodeUrl = u => u.trim() === '{user.pfp}' ? '{user.pfp}' : (ok(u) ? u.trim() : '');
   const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const img = (cls, u) => { const e = h('img', cls); e.src = u; e.alt = ''; e.referrerPolicy = 'no-referrer'; return e; };
 
@@ -306,7 +309,8 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       if (d.desc) e.append(h('div', 'de', md(d.desc).replace(/\n/g, '<br>')));
       if (d.fl.length) { const g = h('div', 'fl'); d.fl.forEach(f => g.append(h('div', f.inline ? 'in' : '', `<b>${esc(f.name)}</b>${md(f.value)}`))); e.append(g); }
       if (ok(d.im)) e.append(img('im', d.im));
-      if (ok(d.th)) e.append(img('th', d.th));
+      const thPv = thumbPreviewUrl(d.th);
+      if (thPv) e.append(img('th', thPv));
       if (d.ft || d.ts) { const f = h('div', 'ft'); if (ok(d.fi) && d.ft) f.append(img('', d.fi)); f.append(h('span', '', esc([d.ft, d.ts ? 'Today' : ''].filter(Boolean).join(' • ')))); e.append(f); }
       m.append(e);
     }
@@ -326,7 +330,8 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       if (d.title && ok(d.url)) e.url = d.url;
       if (d.an) { e.author = { name: d.an }; if (ok(d.ai)) e.author.icon_url = d.ai; if (ok(d.au)) e.author.url = d.au; }
       if (d.desc) e.description = d.desc;
-      if (ok(d.th)) e.thumbnail = { url: d.th };
+      const thCd = thumbCodeUrl(d.th);
+      if (thCd) e.thumbnail = { url: thCd };
       if (d.fl.length) e.fields = d.fl.map(f => ({ name: f.name, value: f.value, inline: f.inline }));
       if (ok(d.im)) e.image = { url: d.im };
       if (d.ft) { e.footer = { text: d.ft }; if (ok(d.fi)) e.footer.icon_url = d.fi; }
@@ -704,8 +709,12 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     if (n.t === 'sep') return h('div', 'v2s ' + n.spacing + (n.divider ? ' line' : ''));
     if (n.t === 'row') { const r = h('div', 'btns'); n.buttons.forEach(b => r.append(btnEl(b))); return r; }
     if (n.t === 'img') { const g = h('div', 'v2g'); urls(n).forEach(u => g.append(img('', u))); return g; }
-    if (n.t === 'sec') { const s = h('div', 'v2sec'); s.append(h('div', 'v2t', md(n.text).replace(/\n/g, '<br>')));
-      if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); } else if (ok(n.thumb)) s.append(img('', n.thumb)); return s; }
+    if (n.t === 'sec') {
+      const s = h('div', 'v2sec'); s.append(h('div', 'v2t', md(n.text).replace(/\n/g, '<br>')));
+      if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); }
+      else { const thPv = thumbPreviewUrl(n.thumb); if (thPv) s.append(img('', thPv)); }
+      return s;
+    }
     const c = h('div', 'v2c'); c.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#F43F5E'; n.kids.forEach(k => { const v = view(k); if (v) c.append(v); }); return c;
   }
 
@@ -720,7 +729,8 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     if (n.t === 'sec') {
       if (!n.text.trim()) return null; const t = { type: 10, content: n.text };
       if (n.acc === 'button') return { type: 9, components: [t], accessory: bt(n) };
-      return ok(n.thumb) ? { type: 9, components: [t], accessory: { type: 11, media: { url: n.thumb } } } : t;
+      const thCd = thumbCodeUrl(n.thumb);
+      return thCd ? { type: 9, components: [t], accessory: { type: 11, media: { url: thCd } } } : t;
     }
     const kids = n.kids.map(conv).filter(Boolean); if (!kids.length) return null;
     const c = { type: 17, components: kids, spoiler: n.spoiler };
