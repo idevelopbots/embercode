@@ -22,7 +22,8 @@
 <main class="wrap builder">
 <h1>Embed builder</h1>
 <p class="lead">Design your embed, watch the preview update, then copy the JSON.</p>
-<div class="bgrid">
+<div class="tabs modes" role="tablist"><button data-m="classic" aria-selected="true">Classic embed</button><button data-m="v2" aria-selected="false">Components V2</button></div>
+<div class="bgrid" id="classic">
 <section class="panel">
 <div class="tabs" role="tablist"><button role="tab" data-t="c" aria-selected="1">Content</button><button role="tab" data-t="a" aria-selected="false">Author</button><button role="tab" data-t="f" aria-selected="false">Footer</button><button role="tab" data-t="l" aria-selected="false">Fields</button><button role="tab" data-t="i" aria-selected="false">Images</button><button role="tab" data-t="b" aria-selected="false">Buttons</button></div>
 <div class="pane" data-p="c">
@@ -44,9 +45,21 @@
 <pre id="cd" class="code" hidden></pre>
 </aside>
 </div>
+<div class="bgrid" id="v2" hidden>
+<section class="panel"><div class="pane">
+<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag the handle on a card to reorder or move it into a container.</p><div class="pal" id="pal"></div></div>
+<div id="cv"></div>
+</div></section>
+<aside class="panel side">
+<div class="tabs"><button data-v="pv" aria-selected="true">Preview</button><button data-v="cd" aria-selected="false">Code</button><span class="sp"></span><button class="copy" id="vcopy">Copy code</button></div>
+<div id="vpv" class="dc"></div>
+<pre id="vcd" class="code" hidden></pre>
+</aside>
+</div>
 </main>
 <script src="script.js" defer></script>
 <script src="env.js" defer></script>
 <script src="embed.js" defer></script>
+<script src="components.js" defer></script>
 </body>
 </html>
