@@ -106,8 +106,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.16,1,.3,1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .tog:checked{background:var(--r);border-color:var(--r)}
 .tog:checked::after{transform:translateX(16px)}
-.mini{font:600 .82rem inherit;font-family:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:999px;padding:.45rem 1rem;cursor:pointer;justify-self:start}
+.mini{font:600 .82rem inherit;font-family:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:999px;padding:.45rem 1rem;cursor:pointer;justify-self:start;transition:background .15s,transform .15s,border-color .15s}
 .mini:hover{background:rgba(255,255,255,.14)}
+.mini:active{transform:scale(.95)}
 .mini.del{color:#fda4af}
 .dc{background:#313338;color:#dbdee1;padding:1rem;display:flex;gap:.8rem;font-family:system-ui,sans-serif;font-size:.95rem;line-height:1.4;min-height:140px}
 .dc>img{width:40px;height:40px;border-radius:50%;flex:none}
@@ -137,20 +138,26 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .modes button[aria-selected=true]{background:var(--r);color:#fff}
 .hint{color:var(--mu);font-size:.85rem;margin:.2rem 0 0}
 .pal{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
-.chip{cursor:grab;user-select:none;touch-action:none;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600;transition:transform .15s,border-color .15s,background .15s}
-.chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.14);transform:translateY(-1px)}
-.chip:active{cursor:grabbing}
-.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s;position:relative;min-width:0}
-.dz:empty::before{content:"Drop components here";color:var(--mu);font-size:.85rem;text-align:center;padding:1.2rem}
-.dz.over{border-color:var(--r);background:rgba(244,63,94,.08)}
-.dz.nest{background:rgba(255,255,255,.03);margin-top:.2rem;min-height:68px}
-.dz.nest:empty::before{content:"Drop items inside container";padding:.85rem}
-.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:#190e12;transition:border-color .15s,box-shadow .15s,opacity .2s;min-width:0}
-.card.muted{opacity:.52;border-style:dashed}
-.chd{display:flex;align-items:center;gap:.4rem;cursor:grab;user-select:none;touch-action:none;padding:.1rem 0;min-width:0;flex-wrap:wrap}
+.chip{cursor:grab;user-select:none;touch-action:none;padding:.52rem .95rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600;display:inline-flex;align-items:center;gap:.45rem;transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s,background .18s,box-shadow .18s}
+.chip::before{content:"+";color:var(--r3);font-weight:800;font-size:1rem;line-height:1}
+.chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.16);transform:translateY(-2px);box-shadow:0 8px 20px rgba(244,63,94,.18)}
+.chip:active{cursor:grabbing;transform:scale(.96)}
+.dz{display:grid;gap:.75rem;min-height:88px;border:1.5px dashed var(--bd);border-radius:16px;padding:.75rem;align-content:start;transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;position:relative;min-width:0}
+.dz:empty::before{content:"Drop components here";color:var(--mu);font-size:.85rem;text-align:center;padding:1.3rem}
+.dz.over{border-color:var(--r);background:rgba(244,63,94,.07);box-shadow:inset 0 0 24px rgba(244,63,94,.1)}
+.dz.nest{background:rgba(255,255,255,.025);margin-top:.2rem;min-height:72px}
+.dz.nest:empty::before{content:"Drop items inside container";padding:.9rem}
+.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.65rem;background:#190e12;transition:border-color .18s,box-shadow .18s,opacity .2s,background .18s;min-width:0}
+.card:hover{border-color:rgba(255,255,255,.16);background:#1d1015}
+.card.muted{opacity:.5;border-style:dashed}
+.card.block-pop{animation:bpop .26s cubic-bezier(.16,1,.3,1) both}
+@keyframes bpop{from{opacity:0;transform:scale(.95) translateY(-6px)}to{opacity:1;transform:none}}
+.chd{display:flex;align-items:center;gap:.4rem;cursor:grab;user-select:none;touch-action:none;padding:.2rem .3rem;margin:-.2rem -.3rem;border-radius:10px;min-width:0;flex-wrap:wrap;transition:background .15s}
+.chd:hover{background:rgba(255,255,255,.04)}
 .chd:active{cursor:grabbing}
 .chd b{flex:1;font-size:.9rem;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grip{color:var(--mu);font-size:1.2rem;padding:0 .2rem;line-height:1;flex:none}
+.grip{color:var(--mu);font-size:1.2rem;padding:0 .2rem;line-height:1;flex:none;transition:color .15s}
+.chd:hover .grip{color:#fff}
 .builder label.vis{display:inline-flex;align-items:center;gap:.38rem;font-size:.76rem;color:var(--mu);cursor:pointer;user-select:none;padding:.22rem .5rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--bd);flex:none}
 .builder label.vis:hover{background:rgba(255,255,255,.1);color:#fff}
 .vis .tog{width:28px;height:16px}
@@ -160,9 +167,11 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .mv:disabled{opacity:.32;cursor:not-allowed}
 .mv:disabled:hover{background:rgba(255,255,255,.07)}
 .chd .del{flex:none;padding:.4rem .8rem}
-/* Block-coding drag visuals */
-.block-slot{border:2px dashed var(--r);background:rgba(244,63,94,.13);border-radius:14px;box-shadow:inset 0 0 18px rgba(244,63,94,.18);transition:height .12s ease;pointer-events:none}
-.block-drag{position:fixed;z-index:9999;margin:0;pointer-events:none;border-color:var(--r);background:#221117;box-shadow:0 22px 44px rgba(0,0,0,.68),0 0 0 1.5px var(--r);transform:rotate(1.8deg) scale(1.02);opacity:.97}
+/* Smooth block-coding drag & snap visuals */
+.block-slot{border:2px dashed var(--r);background:linear-gradient(135deg,rgba(244,63,94,.16),rgba(251,113,133,.07));border-radius:14px;box-shadow:inset 0 0 20px rgba(244,63,94,.2),0 0 16px rgba(244,63,94,.14);display:grid;place-items:center;color:var(--r3);font-size:.78rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;pointer-events:none;animation:slotIn .18s cubic-bezier(.16,1,.3,1) both}
+.block-slot::after{content:"Snap here"}
+@keyframes slotIn{from{opacity:0;transform:scaleY(.6)}to{opacity:1;transform:scaleY(1)}}
+.block-drag{position:fixed;top:0;left:0;z-index:9999;margin:0;pointer-events:none;border-color:var(--r);background:#241218;box-shadow:0 26px 52px rgba(0,0,0,.72),0 0 0 1.5px var(--r),0 0 24px rgba(244,63,94,.25);will-change:transform;opacity:.97;transition:box-shadow .18s}
 .chip.block-drag{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:12px;font-weight:700;color:#fff}
 .v2c{background:#2b2d31;border-left:4px solid var(--r);border-radius:8px;padding:.8rem 1rem;display:grid;gap:.6rem;max-width:520px}
 .v2t{font-size:.92rem;word-break:break-word}
@@ -364,13 +373,41 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const FLAG = 32768, STY = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 }, SK = Object.keys(STY);
   const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
     sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
-  let uid = 0, bn = 0;
+  let uid = 0, bn = 0, popId = null;
   const mk = t => ({ id: ++uid, t, vis: true, ...({
     con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
     sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
     sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { urls: '' } }[t]) });
   const nodes = [];
   const find = (id, arr = nodes) => { for (let i = 0; i < arr.length; i++) { if (arr[i].id === id) return { arr, i }; if (arr[i].kids) { const r = find(id, arr[i].kids); if (r) return r; } } };
+
+  // ----- FLIP smooth reorder animation
+  function animateReorder(mutateFn) {
+    const before = new Map();
+    $$('#cv .card[data-id]').forEach(el => {
+      before.set(el.dataset.id, el.getBoundingClientRect().top);
+    });
+    mutateFn();
+    requestAnimationFrame(() => {
+      $$('#cv .card[data-id]').forEach(el => {
+        const prevTop = before.get(el.dataset.id);
+        if (prevTop == null) return;
+        const dy = prevTop - el.getBoundingClientRect().top;
+        if (Math.abs(dy) < 1) return;
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${dy}px)`;
+        el.getBoundingClientRect();
+        el.style.transition = 'transform .28s cubic-bezier(.16,1,.3,1)';
+        el.style.transform = '';
+        el.addEventListener('transitionend', function clean(ev) {
+          if (ev.propertyName === 'transform') {
+            el.style.transition = '';
+            el.removeEventListener('transitionend', clean);
+          }
+        });
+      });
+    });
+  }
 
   // ----- Mode + right-hand tabs
   $$('.modes [data-m]').forEach(b => b.addEventListener('click', () => {
@@ -406,22 +443,31 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     if (e.button !== 0 || e.target.closest('button,input,textarea,select,label')) return;
     e.preventDefault();
     const startX = e.clientX, startY = e.clientY;
-    let started = false;
+    let started = false, raf = 0, lastX = startX, lastY = startY;
+
+    const syncGhost = () => {
+      raf = 0;
+      if (!drag) return;
+      const x = lastX - drag.ox, y = lastY - drag.oy;
+      drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) rotate(1.6deg) scale(1.02)`;
+    };
 
     const onMove = ev => {
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+
       if (!started) {
-        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
+        if (Math.hypot(lastX - startX, lastY - startY) < 5) return;
         started = true;
         const rect = opts.sourceEl.getBoundingClientRect();
         const ghost = opts.ghostEl.cloneNode(true);
         ghost.classList.add('block-drag');
         ghost.style.width = rect.width + 'px';
-        ghost.style.left = rect.left + 'px';
-        ghost.style.top = rect.top + 'px';
+        ghost.style.transform = `translate3d(${rect.left}px,${rect.top}px,0) rotate(1.6deg) scale(1.02)`;
         document.body.append(ghost);
 
         const slot = h('div', 'block-slot');
-        slot.style.height = (opts.kind === 'move' ? rect.height : 54) + 'px';
+        slot.style.height = (opts.kind === 'move' ? Math.min(rect.height, 96) : 52) + 'px';
 
         if (opts.kind === 'move') opts.sourceEl.style.display = 'none';
         document.body.style.cursor = 'grabbing';
@@ -440,10 +486,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
         };
       }
 
-      drag.ghost.style.left = (ev.clientX - drag.ox) + 'px';
-      drag.ghost.style.top = (ev.clientY - drag.oy) + 'px';
+      if (!raf) raf = requestAnimationFrame(syncGhost);
 
-      const hits = document.elementsFromPoint(ev.clientX, ev.clientY);
+      const hits = document.elementsFromPoint(lastX, lastY);
       let dz = null;
       for (const el of hits) {
         if (el.classList && el.classList.contains('dz')) {
@@ -464,10 +509,13 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
         let idx = 0;
         for (const c of cards) {
           const r = c.getBoundingClientRect();
-          if (ev.clientY > r.top + r.height / 2) idx++; else break;
+          if (lastY > r.top + r.height / 2) idx++; else break;
         }
-        if (cards[idx]) dz.insertBefore(drag.slot, cards[idx]);
-        else dz.append(drag.slot);
+        const ref = cards[idx] || null;
+        if (drag.slot.parentElement !== dz || drag.slot.nextSibling !== ref) {
+          if (ref) dz.insertBefore(drag.slot, ref);
+          else dz.append(drag.slot);
+        }
         drag.targetArr = arr;
         drag.targetIdx = idx;
       } else {
@@ -480,6 +528,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
+      if (raf) cancelAnimationFrame(raf);
 
       if (!started) {
         if (opts.onClick) opts.onClick();
@@ -493,16 +542,26 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       if (drag.kind === 'move' && drag.sourceEl) drag.sourceEl.style.display = '';
 
       if (drag.targetArr) {
+        const targetArr = drag.targetArr, targetIdx = drag.targetIdx;
         if (drag.kind === 'new') {
-          drag.targetArr.splice(drag.targetIdx, 0, mk(drag.type));
+          const created = mk(drag.type);
+          popId = created.id;
+          animateReorder(() => {
+            targetArr.splice(targetIdx, 0, created);
+            render();
+          });
         } else if (drag.kind === 'move' && drag.node) {
-          const r = find(drag.node.id);
+          const moving = drag.node;
+          const r = find(moving.id);
           if (r) {
-            r.arr.splice(r.i, 1);
-            drag.targetArr.splice(drag.targetIdx, 0, drag.node);
+            popId = moving.id;
+            animateReorder(() => {
+              r.arr.splice(r.i, 1);
+              targetArr.splice(targetIdx, 0, moving);
+              render();
+            });
           }
         }
-        render();
       }
       drag = null;
     };
@@ -516,7 +575,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     zones.set(el, arr);
     el.textContent = ''; el.className = 'dz' + (nested ? ' nest' : '');
     arr.forEach((n, idx) => {
-      const c = h('div', 'card' + (n.vis === false ? ' muted' : '')), hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
+      const c = h('div', 'card' + (n.vis === false ? ' muted' : '') + (popId === n.id ? ' block-pop' : ''));
+      c.dataset.id = n.id;
+      const hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
       hd.title = 'Drag block to reorder or snap into a container'; del.type = 'button';
       hd.addEventListener('pointerdown', e => startBlockDrag(e, {
         kind: 'move',
@@ -539,10 +600,10 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       const up = h('button', 'mini mv', '↑'), dn = h('button', 'mini mv', '↓');
       up.type = 'button'; up.title = 'Move up'; up.disabled = idx === 0;
       dn.type = 'button'; dn.title = 'Move down'; dn.disabled = idx === arr.length - 1;
-      up.addEventListener('click', () => { [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; render(); });
-      dn.addEventListener('click', () => { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; render(); });
+      up.addEventListener('click', () => animateReorder(() => { [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; render(); }));
+      dn.addEventListener('click', () => animateReorder(() => { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; render(); }));
 
-      del.addEventListener('click', () => { const r = find(n.id); r.arr.splice(r.i, 1); render(); });
+      del.addEventListener('click', () => animateReorder(() => { const r = find(n.id); r.arr.splice(r.i, 1); render(); }));
       hd.append(g, h('b', '', DEF[n.t][0]), visLbl, up, dn, del); c.append(hd); body(c, n); el.append(c);
     });
   }
@@ -569,7 +630,12 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const pal = $('#pal');
   Object.keys(DEF).forEach(t => {
     const c = h('div', 'chip', DEF[t][0]); c.title = DEF[t][1]; c.tabIndex = 0;
-    const add = () => { nodes.push(mk(t)); render(); };
+    const add = () => {
+      const created = mk(t);
+      popId = created.id;
+      nodes.push(created);
+      render();
+    };
     c.addEventListener('pointerdown', e => startBlockDrag(e, {
       kind: 'new',
       type: t,
@@ -619,7 +685,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     visNodes.forEach(v => m.append(v)); if (!visNodes.length) m.append(h('div', 'v2t', '<i>Drag a component here to start.</i>')); pv.append(m);
     bn = 0; $('#vcd').textContent = JSON.stringify({ flags: FLAG, components: nodes.map(conv).filter(Boolean) });
   }
-  function render() { build($('#cv'), nodes, false); update(); }
+  function render() { build($('#cv'), nodes, false); popId = null; update(); }
 
   $('#vcopy').addEventListener('click', async () => {
     const t = $('#vcd').textContent, b = $('#vcopy');
