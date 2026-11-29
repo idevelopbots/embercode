@@ -100,7 +100,12 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .crow{display:flex;gap:.6rem}
 .crow input[type=color]{width:48px;height:42px;padding:2px;border:1px solid var(--bd);border-radius:12px;background:none;cursor:pointer;flex:none}
 .item{border:1px solid var(--bd);border-radius:14px;padding:.8rem;display:grid;gap:.6rem;background:rgba(255,255,255,.02)}
-.item .chk{display:flex;align-items:center;gap:.5rem}
+.builder label.chk{display:flex;align-items:center;justify-content:space-between;gap:.75rem;cursor:pointer;padding:.55rem .8rem;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.03);color:var(--tx);user-select:none}
+.builder label.chk:hover{background:rgba(255,255,255,.06)}
+.tog{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid var(--bd);position:relative;cursor:pointer;flex:none;transition:background .2s,border-color .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.16,1,.3,1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tog:checked{background:var(--r);border-color:var(--r)}
+.tog:checked::after{transform:translateX(16px)}
 .mini{font:600 .82rem inherit;font-family:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:999px;padding:.45rem 1rem;cursor:pointer;justify-self:start}
 .mini:hover{background:rgba(255,255,255,.14)}
 .mini.del{color:#fda4af}
@@ -135,16 +140,26 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 .chip{cursor:grab;user-select:none;touch-action:none;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:600;transition:transform .15s,border-color .15s,background .15s}
 .chip:hover,.chip:focus-visible{border-color:var(--r);background:rgba(244,63,94,.14);transform:translateY(-1px)}
 .chip:active{cursor:grabbing}
-.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s;position:relative}
+.dz{display:grid;gap:.7rem;min-height:84px;border:1.5px dashed var(--bd);border-radius:14px;padding:.7rem;align-content:start;transition:border-color .15s,background .15s;position:relative;min-width:0}
 .dz:empty::before{content:"Drop components here";color:var(--mu);font-size:.85rem;text-align:center;padding:1.2rem}
 .dz.over{border-color:var(--r);background:rgba(244,63,94,.08)}
 .dz.nest{background:rgba(255,255,255,.03);margin-top:.2rem;min-height:68px}
 .dz.nest:empty::before{content:"Drop items inside container";padding:.85rem}
-.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:#190e12;transition:border-color .15s,box-shadow .15s}
-.chd{display:flex;align-items:center;gap:.6rem;cursor:grab;user-select:none;touch-action:none;padding:.1rem 0}
+.card{border:1px solid var(--bd);border-radius:14px;padding:.75rem;display:grid;gap:.6rem;background:#190e12;transition:border-color .15s,box-shadow .15s,opacity .2s;min-width:0}
+.card.muted{opacity:.52;border-style:dashed}
+.chd{display:flex;align-items:center;gap:.4rem;cursor:grab;user-select:none;touch-action:none;padding:.1rem 0;min-width:0;flex-wrap:wrap}
 .chd:active{cursor:grabbing}
-.chd b{flex:1;font-size:.9rem}
-.grip{color:var(--mu);font-size:1.2rem;padding:0 .25rem;line-height:1}
+.chd b{flex:1;font-size:.9rem;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grip{color:var(--mu);font-size:1.2rem;padding:0 .2rem;line-height:1;flex:none}
+.builder label.vis{display:inline-flex;align-items:center;gap:.38rem;font-size:.76rem;color:var(--mu);cursor:pointer;user-select:none;padding:.22rem .5rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--bd);flex:none}
+.builder label.vis:hover{background:rgba(255,255,255,.1);color:#fff}
+.vis .tog{width:28px;height:16px}
+.vis .tog::after{width:10px;height:10px}
+.vis .tog:checked::after{transform:translateX(12px)}
+.mv{color:#fff;padding:.38rem .62rem;line-height:1;font-weight:800;flex:none}
+.mv:disabled{opacity:.32;cursor:not-allowed}
+.mv:disabled:hover{background:rgba(255,255,255,.07)}
+.chd .del{flex:none;padding:.4rem .8rem}
 /* Block-coding drag visuals */
 .block-slot{border:2px dashed var(--r);background:rgba(244,63,94,.13);border-radius:14px;box-shadow:inset 0 0 18px rgba(244,63,94,.18);transition:height .12s ease;pointer-events:none}
 .block-drag{position:fixed;z-index:9999;margin:0;pointer-events:none;border-color:var(--r);background:#221117;box-shadow:0 22px 44px rgba(0,0,0,.68),0 0 0 1.5px var(--r);transform:rotate(1.8deg) scale(1.02);opacity:.97}
@@ -181,7 +196,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 <label>Description<textarea id="desc" maxlength="4096">Edit this embed on the left, then copy the code when you are done.</textarea></label>
 </div>
 <div class="pane" data-p="a" hidden><label>Author name<input id="an" placeholder="" maxlength=256></label><label>Author icon URL<input id="ai" placeholder="https://..." ><button type="button" class="mini up" data-for="ai">Upload image</button><input type="file" accept="image/*" hidden></label><label>Author URL<input id="au" placeholder="https://..." ><button type="button" class="mini up" data-for="au">Upload image</button><input type="file" accept="image/*" hidden></label></div>
-<div class="pane" data-p="f" hidden><label>Footer text<input id="ft" placeholder="" maxlength=2048></label><label>Footer icon URL<input id="fi" placeholder="https://..." ><button type="button" class="mini up" data-for="fi">Upload image</button><input type="file" accept="image/*" hidden></label><label class="item chk" style="display:flex"><input type="checkbox" id="ts"> Show timestamp</label></div>
+<div class="pane" data-p="f" hidden><label>Footer text<input id="ft" placeholder="" maxlength=2048></label><label>Footer icon URL<input id="fi" placeholder="https://..." ><button type="button" class="mini up" data-for="fi">Upload image</button><input type="file" accept="image/*" hidden></label><label class="chk"><span>Show timestamp</span><input type="checkbox" class="tog" id="ts"></label></div>
 <div class="pane" data-p="l" hidden><div id="fl" class="pane" style="padding:0"></div><button class="mini" id="addf">Add field</button></div>
 <div class="pane" data-p="i" hidden><label>Thumbnail URL<input id="th" placeholder="https://..." ><button type="button" class="mini up" data-for="th">Upload image</button><input type="file" accept="image/*" hidden></label><label>Image URL<input id="im" placeholder="https://..." ><button type="button" class="mini up" data-for="im">Upload image</button><input type="file" accept="image/*" hidden></label></div>
 <div class="pane" data-p="b" hidden><div id="bl" class="pane" style="padding:0"></div><button class="mini" id="addb">Add button</button></div>
@@ -195,7 +210,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 <div class="bgrid" id="v2" hidden>
 <p id="v2warn" style="grid-column:1/-1;color:#fda4af;padding:.8rem 1rem;border:1px solid var(--r);border-radius:12px">The Components V2 code did not load. Upload the latest embed.js to your site, then hard-refresh with Ctrl+Shift+R.</p>
 <section class="panel"><div class="pane">
-<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag any block header to snap it into place.</p><div class="pal" id="pal"></div></div>
+<div><b>Components</b><p class="hint">Drag onto the canvas, or click to add. Drag any block header or use the arrows to reorder.</p><div class="pal" id="pal"></div></div>
 <div id="cv"></div>
 </div></section>
 <aside class="panel side">
@@ -235,9 +250,9 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       defs.forEach(([k, name, type, opts]) => {
         const l = h('label', type === 'check' ? 'chk' : '', ''); let inp;
         if (type === 'select') { inp = h('select'); opts.forEach(x => inp.add(new Option(x, x))); inp.value = o[k]; }
-        else { inp = h('input'); inp.type = type === 'check' ? 'checkbox' : 'text'; if (type === 'check') inp.checked = o[k]; else inp.value = o[k]; }
+        else { inp = h('input'); inp.type = type === 'check' ? 'checkbox' : 'text'; if (type === 'check') { inp.className = 'tog'; inp.checked = o[k]; } else inp.value = o[k]; }
         inp.addEventListener('input', () => { o[k] = type === 'check' ? inp.checked : inp.value; update(); });
-        if (type === 'check') { l.append(inp, name); } else { l.append(name, inp); }
+        if (type === 'check') { l.append(h('span', '', name), inp); } else { l.append(name, inp); }
         d.append(l);
       });
       const del = h('button', 'mini del', 'Remove ' + label); del.addEventListener('click', () => { arr.splice(i, 1); list(el, arr, defs, label); update(); });
@@ -350,7 +365,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
     sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
   let uid = 0, bn = 0;
-  const mk = t => ({ id: ++uid, t, ...({
+  const mk = t => ({ id: ++uid, t, vis: true, ...({
     con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
     sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
     sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { urls: '' } }[t]) });
@@ -372,10 +387,10 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
     const l = h('label', type === 'check' ? 'chk' : ''), area = type === 'area' || type === 'urls'; let i;
     if (type === 'select') { i = h('select'); opts.forEach(x => i.add(new Option(x, x))); i.value = o[k]; }
     else if (area) { i = h('textarea'); i.rows = 3; i.value = o[k]; }
-    else { i = h('input'); i.type = type === 'check' ? 'checkbox' : type === 'color' ? 'color' : 'text'; if (type === 'check') i.checked = o[k]; else i.value = o[k]; }
+    else { i = h('input'); i.type = type === 'check' ? 'checkbox' : type === 'color' ? 'color' : 'text'; if (type === 'check') { i.className = 'tog'; i.checked = o[k]; } else i.value = o[k]; }
     i.addEventListener('input', () => { o[k] = type === 'check' ? i.checked : i.value; if (!redraw) update(); });
     if (redraw) i.addEventListener('change', render);
-    type === 'check' ? l.append(i, name) : l.append(name, i);
+    type === 'check' ? l.append(h('span', '', name), i) : l.append(name, i);
     if (type === 'url' || type === 'urls') {
       const b = h('button', 'mini', 'Upload image'), f = h('input'); b.type = 'button'; f.type = 'file'; f.accept = 'image/*'; f.hidden = true;
       l.append(b, f); wire(b, i, f);
@@ -388,7 +403,7 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   let drag = null;
 
   function startBlockDrag(e, opts) {
-    if (e.button !== 0 || e.target.closest('button,input,textarea,select')) return;
+    if (e.button !== 0 || e.target.closest('button,input,textarea,select,label')) return;
     e.preventDefault();
     const startX = e.clientX, startY = e.clientY;
     let started = false;
@@ -428,7 +443,6 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
       drag.ghost.style.left = (ev.clientX - drag.ox) + 'px';
       drag.ghost.style.top = (ev.clientY - drag.oy) + 'px';
 
-      // Find deepest valid dropzone under cursor
       const hits = document.elementsFromPoint(ev.clientX, ev.clientY);
       let dz = null;
       for (const el of hits) {
@@ -501,8 +515,8 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   function build(el, arr, nested) {
     zones.set(el, arr);
     el.textContent = ''; el.className = 'dz' + (nested ? ' nest' : '');
-    arr.forEach(n => {
-      const c = h('div', 'card'), hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
+    arr.forEach((n, idx) => {
+      const c = h('div', 'card' + (n.vis === false ? ' muted' : '')), hd = h('div', 'chd'), g = h('span', 'grip', '&#8942;&#8942;'), del = h('button', 'mini del', 'Remove');
       hd.title = 'Drag block to reorder or snap into a container'; del.type = 'button';
       hd.addEventListener('pointerdown', e => startBlockDrag(e, {
         kind: 'move',
@@ -511,8 +525,25 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
         sourceEl: c,
         ghostEl: c
       }));
+
+      const visLbl = h('label', 'vis'), visInp = h('input');
+      visLbl.title = 'Toggle visibility in preview & JSON';
+      visInp.type = 'checkbox'; visInp.className = 'tog'; visInp.checked = n.vis !== false;
+      visInp.addEventListener('change', () => {
+        n.vis = visInp.checked;
+        c.classList.toggle('muted', !n.vis);
+        update();
+      });
+      visLbl.append(h('span', '', 'Visible'), visInp);
+
+      const up = h('button', 'mini mv', '↑'), dn = h('button', 'mini mv', '↓');
+      up.type = 'button'; up.title = 'Move up'; up.disabled = idx === 0;
+      dn.type = 'button'; dn.title = 'Move down'; dn.disabled = idx === arr.length - 1;
+      up.addEventListener('click', () => { [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; render(); });
+      dn.addEventListener('click', () => { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; render(); });
+
       del.addEventListener('click', () => { const r = find(n.id); r.arr.splice(r.i, 1); render(); });
-      hd.append(g, h('b', '', DEF[n.t][0]), del); c.append(hd); body(c, n); el.append(c);
+      hd.append(g, h('b', '', DEF[n.t][0]), visLbl, up, dn, del); c.append(hd); body(c, n); el.append(c);
     });
   }
   function body(c, n) {
@@ -553,19 +584,21 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   // ----- Preview
   const btnEl = b => h('span', b.style, esc(b.label || 'Button'));
   function view(n) {
+    if (n.vis === false) return null;
     if (n.t === 'text') return h('div', 'v2t', md(n.text).replace(/\n/g, '<br>'));
     if (n.t === 'sep') return h('div', 'v2s ' + n.spacing + (n.divider ? ' line' : ''));
     if (n.t === 'row') { const r = h('div', 'btns'); n.buttons.forEach(b => r.append(btnEl(b))); return r; }
     if (n.t === 'img') { const g = h('div', 'v2g'); urls(n).forEach(u => g.append(img('', u))); return g; }
     if (n.t === 'sec') { const s = h('div', 'v2sec'); s.append(h('div', 'v2t', md(n.text).replace(/\n/g, '<br>')));
       if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); } else if (ok(n.thumb)) s.append(img('', n.thumb)); return s; }
-    const c = h('div', 'v2c'); c.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#F43F5E'; n.kids.forEach(k => c.append(view(k))); return c;
+    const c = h('div', 'v2c'); c.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#F43F5E'; n.kids.forEach(k => { const v = view(k); if (v) c.append(v); }); return c;
   }
   const urls = n => n.urls.split('\n').map(s => s.trim()).filter(ok).slice(0, 10);
 
   // ----- JSON output
   const bt = b => { const c = { type: 2, style: STY[b.style], label: b.label || 'Button' }; if (b.style === 'Link') c.url = ok(b.url) ? b.url : 'https://example.com'; else c.custom_id = 'btn_' + (++bn); return c; };
   function conv(n) {
+    if (n.vis === false) return null;
     if (n.t === 'text') return n.text.trim() ? { type: 10, content: n.text } : null;
     if (n.t === 'sep') return { type: 14, divider: n.divider, spacing: n.spacing === 'Large' ? 2 : 1 };
     if (n.t === 'row') return n.buttons.length ? { type: 1, components: n.buttons.map(bt) } : null;
@@ -582,7 +615,8 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
   function update() {
     const pv = $('#vpv'); pv.textContent = ''; pv.append(img('', 'https://i.ibb.co/x8wcVxBW/GSRP-2.png'));
     const m = h('div', 'main', '<div class="who"><b>Cardinal</b><span class="app">APP</span><small>Today</small></div>');
-    nodes.forEach(n => m.append(view(n))); if (!nodes.length) m.append(h('div', 'v2t', '<i>Drag a component here to start.</i>')); pv.append(m);
+    const visNodes = nodes.map(view).filter(Boolean);
+    visNodes.forEach(v => m.append(v)); if (!visNodes.length) m.append(h('div', 'v2t', '<i>Drag a component here to start.</i>')); pv.append(m);
     bn = 0; $('#vcd').textContent = JSON.stringify({ flags: FLAG, components: nodes.map(conv).filter(Boolean) });
   }
   function render() { build($('#cv'), nodes, false); update(); }
