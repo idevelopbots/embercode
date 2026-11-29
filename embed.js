@@ -784,7 +784,7 @@
       if (n.t === 'sec') {
         const s = h('div', 'v2sec'); s.append(h('div', 'v2t md', md(n.text)));
         if (n.acc === 'button') { const w = h('div', 'btns'); w.append(btnEl(n)); s.append(w); }
-        else { const thPv = thumbPreviewUrl(n.thumb); if (thPv) s.append(img('', thPv)); }
+        else { const thPv = thumbPreviewUrl(n.thumb); if (thPv) s.append(img('thumb', thPv)); }
         return s;
       }
       const c = h('div', 'v2c'); c.style.borderLeftColor = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#F43F5E'; n.kids.forEach(k => { const v = view(k); if (v) c.append(v); }); return c;
