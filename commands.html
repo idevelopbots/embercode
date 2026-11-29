@@ -1,31 +1,119 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F43F5E">
-<meta name="description" content="Every Cardinal slash command and the permission it needs.">
-<title>Cardinal | Commands</title>
-<link rel="icon" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F43F5E">
+  <meta name="description" content="Every Cardinal slash command and the permission it needs.">
+  <title>Cardinal | Commands</title>
+  <link rel="icon" href="https://i.ibb.co/x8wcVxBW/GSRP-2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body class="">
-<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<header class="nav">
-<a class="brand" href="index.html"><img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="" width="32" height="32">Cardinal</a>
-<nav><a href="index.html">Home</a><a href="commands.html" aria-current="page">Commands</a><a href="embed.html">Embed</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
-</header>
-<main class="wrap">
-<h1>Commands</h1>
-<p class="lead">All slash commands and the permission each one needs.</p>
-<input id="q" type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off">
-<ul class="cmds" id="cmds"><li data-s="/plus-request Request plus features, covered by the owner. (Per-server only)"><code>/plus-request</code><p>Request plus features, covered by the owner. (Per-server only)</p><span class="pill p0">None</span></li><li data-s="/invite Get an invite link to add Cardinal to your server."><code>/invite</code><p>Get an invite link to add Cardinal to your server.</p><span class="pill p1">Manage Server</span></li><li data-s="/ask Ask the configured AI assistant questions."><code>/ask</code><p>Ask the configured AI assistant questions.</p><span class="pill p1">AI Access</span></li><li data-s="/updates-enable Let Cardinal create an Administrator-set channel and post essential updates there."><code>/updates-enable</code><p>Let Cardinal create an Administrator-set channel and post essential updates there.</p><span class="pill p2">Administrator</span></li><li data-s="/updates-disable Revoke the update channels."><code>/updates-disable</code><p>Revoke the update channels.</p><span class="pill p2">Administrator</span></li><li data-s="/automod-invites Add a regex to AutoMod that catches Discord invites."><code>/automod-invites</code><p>Add a regex to AutoMod that catches Discord invites.</p><span class="pill p1">Manage Server</span></li><li data-s="/embed-start Build beautiful embeds."><code>/embed-start</code><p>Build beautiful embeds.</p><span class="pill p1">Manage Server</span></li><li data-s="/report Report a server for misusing Cardinal. We log the server IDs."><code>/report</code><p>Report a server for misusing Cardinal. We log the server IDs.</p><span class="pill p0">None</span></li><li data-s="/force-leave Make Cardinal leave a server."><code>/force-leave</code><p>Make Cardinal leave a server.</p><span class="pill p3">Developer</span></li><li data-s="/greet Configure a channel to greet new users."><code>/greet</code><p>Configure a channel to greet new users.</p><span class="pill p1">Manage Server</span></li><li data-s="/support-setup Set up a ticket system."><code>/support-setup</code><p>Set up a ticket system.</p><span class="pill p1">Manage Server</span></li></ul>
-<p id="none" hidden>No commands match your search.</p>
-</main>
-<script src="script.js" defer></script>
+  <header class="nav">
+    <a class="brand" href="index.html">
+      <img src="https://i.ibb.co/x8wcVxBW/GSRP-2.png" alt="" width="32" height="32">Cardinal
+    </a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="commands.html" aria-current="page">Commands</a>
+      <a href="embed.html">Embed</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <h1>Commands</h1>
+    <p class="lead">All slash commands and the permission each one needs.</p>
+    <input id="q" type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off">
+
+    <ul class="cmds" id="cmds">
+
+      <!-- COPY & PASTE TEMPLATE FOR NEW COMMANDS:
+      <li data-s="/command-name Command description here.">
+        <code>/command-name</code>
+        <p>Command description here.</p>
+        <span class="pill p0">Permission</span>
+      </li>
+      -->
+
+      <li data-s="/plus-request Request plus features, covered by the owner. (Per-server only)">
+        <code>/plus-request</code>
+        <p>Request plus features, covered by the owner. (Per-server only)</p>
+        <span class="pill p0">None</span>
+      </li>
+
+      <li data-s="/invite Get an invite link to add Cardinal to your server.">
+        <code>/invite</code>
+        <p>Get an invite link to add Cardinal to your server.</p>
+        <span class="pill p1">Manage Server</span>
+      </li>
+
+      <li data-s="/ask Ask the configured AI assistant questions.">
+        <code>/ask</code>
+        <p>Ask the configured AI assistant questions.</p>
+        <span class="pill p1">AI Access</span>
+      </li>
+
+      <li data-s="/updates-enable Let Cardinal create an Administrator-set channel and post essential updates there.">
+        <code>/updates-enable</code>
+        <p>Let Cardinal create an Administrator-set channel and post essential updates there.</p>
+        <span class="pill p2">Administrator</span>
+      </li>
+
+      <li data-s="/updates-disable Revoke the update channels.">
+        <code>/updates-disable</code>
+        <p>Revoke the update channels.</p>
+        <span class="pill p2">Administrator</span>
+      </li>
+
+      <li data-s="/automod-invites Add a regex to AutoMod that catches Discord invites.">
+        <code>/automod-invites</code>
+        <p>Add a regex to AutoMod that catches Discord invites.</p>
+        <span class="pill p1">Manage Server</span>
+      </li>
+
+      <li data-s="/embed-start Build beautiful embeds.">
+        <code>/embed-start</code>
+        <p>Build beautiful embeds.</p>
+        <span class="pill p1">Manage Server</span>
+      </li>
+
+      <li data-s="/report Report a server for misusing Cardinal. We log the server IDs.">
+        <code>/report</code>
+        <p>Report a server for misusing Cardinal. We log the server IDs.</p>
+        <span class="pill p0">None</span>
+      </li>
+
+      <li data-s="/force-leave Make Cardinal leave a server.">
+        <code>/force-leave</code>
+        <p>Make Cardinal leave a server.</p>
+        <span class="pill p3">Developer</span>
+      </li>
+
+      <li data-s="/greet Configure a channel to greet new users.">
+        <code>/greet</code>
+        <p>Configure a channel to greet new users.</p>
+        <span class="pill p1">Manage Server</span>
+      </li>
+
+      <li data-s="/support-setup Set up a ticket system.">
+        <code>/support-setup</code>
+        <p>Set up a ticket system.</p>
+        <span class="pill p1">Manage Server</span>
+      </li>
+
+    </ul>
+
+    <p id="none" hidden>No commands match your search.</p>
+  </main>
+
+  <script src="script.js" defer></script>
 </body>
 </html>
