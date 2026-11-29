@@ -137,7 +137,7 @@
 
   // ===== Components V2 builder =====
 (() => {
-  window.CB_V2 = true;
+  window.CB_V2 = true; { const w = $('#v2warn'); if (w) w.hidden = true; }
   const FLAG = 32768, STY = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 }, SK = Object.keys(STY);
   const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
     sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
