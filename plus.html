@@ -348,8 +348,9 @@ async function fetchGuilds() {
   const token = localStorage.getItem('discord_access_token');
   if (!token) throw new Error('No authentication token found.');
 
-  // Step 1: Get basic guild list
-  const res = await fetch('https://discord.com/api/users/@me/guilds', {
+  // Fetch enriched guild data FROM YOUR BACKEND
+  // Your backend should join the basic guild list with cached member counts
+  const res = await fetch('/api/guilds', {
     headers: { Authorization: `Bearer ${token}` }
   });
 
@@ -358,49 +359,7 @@ async function fetchGuilds() {
     throw new Error('Failed to fetch servers');
   }
 
-  let guilds = await res.json();
-
-  // Step 2: Fetch member counts using the CORRECT endpoint
-  // GET /guilds/{id}?with_counts=true actually returns approximate_member_count
-  // We batch requests to avoid hitting Discord's rate limit (50 req/60s for users)
-  const BATCH_SIZE = 8;
-  
-  for (let i = 0; i < guilds.length; i += BATCH_SIZE) {
-    const batch = guilds.slice(i, i + BATCH_SIZE);
-    
-    await Promise.all(
-      batch.map(async (g) => {
-        try {
-          const detailRes = await fetch(
-            `https://discord.com/api/guilds/${g.id}?with_counts=true`, 
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          
-          if (detailRes.ok) {
-            const details = await detailRes.json();
-            // These fields are guaranteed to exist when ?with_counts=true succeeds
-            g.approximate_member_count = details.approximate_member_count;
-            g.approximate_presence_count = details.approximate_presence_count;
-          } else {
-            // 403 means we can't access this guild's details (left server, etc.)
-            // Set to null so renderServers shows "..." instead of "?"
-            g.approximate_member_count = null;
-          }
-        } catch (e) {
-          console.warn(`Could not fetch counts for ${g.name}:`, e);
-          g.approximate_member_count = null;
-        }
-      })
-    );
-    
-    // Wait between batches to respect rate limits
-    // Discord allows ~50 requests per 60 seconds for user tokens
-    if (i + BATCH_SIZE < guilds.length) {
-      await new Promise(resolve => setTimeout(resolve, 1200));
-    }
-  }
-
-  return guilds;
+  return await res.json();
 }
 /* Wraps Discord/API calls. Only an expired Discord token logs the user out;
    any other error from our own API is shown instead of silently kicking them out. */
@@ -640,10 +599,11 @@ function renderServers(){
     // UPDATED LOGIC HERE:
     // If count exists, show it. If it's 0, show 0. If missing, show '...'.
     const count = g.approximate_member_count;
-    const members = (count !== undefined && count !== null) 
-      ? count.toLocaleString() 
-      : '...'; 
-
+// In renderServers(), replace the members line with:
+const count = g.approximate_member_count;
+const members = (count && count > 0) 
+  ? `${count.toLocaleString()} members` 
+  : ''; // Shows nothing instead of "?"
     const card = document.createElement(manage ? 'button' : 'div');
     card.className = 'card ' + (manage ? 'manageable' : 'no-permission');
     
