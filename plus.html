@@ -624,17 +624,25 @@ function renderServers(){
   const q = query.toLowerCase();
   const list = guilds.filter(g => (filter === 'all' || canManage(g)) && g.name.toLowerCase().includes(q));
   const grid = $('serverGrid'); grid.innerHTML = '';
+  
   if (!list.length) {
     grid.innerHTML = `<div class="empty"><p>${q ? 'No servers match your search.' : 'No servers you can manage yet.'}</p>${filter==='manage' && !q ? '<p style="margin-top:.5rem;font-size:.9rem">You need the Manage Server permission. Switch to All to see every server.</p>' : ''}</div>`;
     return;
   }
+
   list.forEach(g => {
     const manage = canManage(g), icon = guildIcon(g);
+    
+    // UPDATED LOGIC HERE:
+    // If count exists, show it. If it's 0, show 0. If missing, show '...'.
+    const count = g.approximate_member_count;
+    const members = (count !== undefined && count !== null) 
+      ? count.toLocaleString() 
+      : '...'; 
+
     const card = document.createElement(manage ? 'button' : 'div');
     card.className = 'card ' + (manage ? 'manageable' : 'no-permission');
-    const members = g.approximate_member_count 
-  ? g.approximate_member_count.toLocaleString() 
-  : 'Loading...';
+    
     card.innerHTML = `
       <div class="card-header">
         <img src="${icon}" class="server-icon" alt="" loading="lazy">
@@ -645,6 +653,7 @@ function renderServers(){
           ? `<span class="badge badge-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>${g.owner ? 'Owner' : 'Can manage'}</span><span class="open-hint">Open</span>`
           : '<span class="badge badge-muted">No permission</span>'}
       </div>`;
+      
     if (manage) card.addEventListener('click', () => openServerDashboard(g, icon));
     grid.appendChild(card);
   });
