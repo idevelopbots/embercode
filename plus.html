@@ -348,7 +348,7 @@ async function fetchGuilds() {
   const token = localStorage.getItem('discord_access_token');
   if (!token) throw new Error('No authentication token found.');
 
-  // Fetch basic guild list from Discord API
+  // 1. Fetch the basic list of guilds
   const res = await fetch('https://discord.com/api/users/@me/guilds', {
     headers: { Authorization: `Bearer ${token}` }
   });
@@ -358,7 +358,33 @@ async function fetchGuilds() {
     throw new Error('Failed to fetch servers');
   }
 
-  return await res.json();
+  let guilds = await res.json();
+
+  // 2. Enrich each guild with member counts using the 'with_counts' parameter
+  // We use Promise.all to fetch them in parallel for speed
+  const enrichedGuilds = await Promise.all(
+    guilds.map(async (g) => {
+      try {
+        // This endpoint requires the 'guilds.members.read' scope you added
+        const detailRes = await fetch(`https://discord.com/api/users/@me/guilds/${g.id}/member?with_counts=true`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (detailRes.ok) {
+          const details = await detailRes.json();
+          // Add the counts to our guild object so renderServers can find them
+          g.approximate_member_count = details.approximate_member_count;
+          g.approximate_presence_count = details.approximate_presence_count;
+        }
+      } catch (e) {
+        // If one fails, we just leave it as '?' rather than crashing the whole dashboard
+        console.warn(`Could not fetch counts for guild ${g.id}`);
+      }
+      return g;
+    })
+  );
+
+  return enrichedGuilds;
 }
 /* Wraps Discord/API calls. Only an expired Discord token logs the user out;
    any other error from our own API is shown instead of silently kicking them out. */
