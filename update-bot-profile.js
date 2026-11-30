@@ -1,91 +1,148 @@
-// Vercel serverless function: /api/update-bot-profile
-// Required env vars: BOT_TOKEN
-// Optional env vars: SUPPORT_SERVER_ID, PLUS_ROLE_ID
+// api/update-bot-profile.js  (Vercel serverless function)
+//
+// GET  /api/update-bot-profile?guildId=...   -> current bot profile in that server
+// POST /api/update-bot-profile               -> update nickname / bio / avatar / banner
+//
+// Required env var:  DISCORD_BOT_TOKEN
+// Optional env var:  SUPPORT_SERVER_ID (defaults to the ID used by the dashboard)
+//
+// The browser sends the user's Discord OAuth token as "Authorization: Bearer ...".
+// We use it ONLY to verify who they are and that they can manage the target server.
+// The change itself is made with the bot token, which never leaves the server.
+
 const API = 'https://discord.com/api/v10';
 const SUPPORT_SERVER_ID = process.env.SUPPORT_SERVER_ID || '1575568745471025392';
-const PLUS_ROLE_ID = process.env.PLUS_ROLE_ID || '1575630956310695976';
 const MANAGE_GUILD = 0x20n;
 const ADMIN = 0x8n;
+const IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
-export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
+const send = (res, status, body) => res.status(status).json(body);
 
-async function discord(path, headers, options = {}) {
-  const r = await fetch(API + path, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+async function discord(path, init = {}) {
+  const r = await fetch(API + path, init);
   let data = null;
   try { data = await r.json(); } catch {}
   return { ok: r.ok, status: r.status, data };
 }
 
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
-  const botToken = process.env.BOT_TOKEN;
-  if (!botToken) {
-    console.error('[PROFILE] BOT_TOKEN env var is missing');
-    return res.status(500).json({ error: 'Server configuration error: BOT_TOKEN is not set' });
-  }
-
+// Confirms the caller is signed in, is in the support server and can manage `guildId`.
+async function authorize(req, guildId) {
   const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Missing access token' });
+  if (!auth.startsWith('Bearer ')) return { error: [401, { error: 'Missing token', code: 'session_expired' }] };
 
-  const { guildId, nickname, avatar, status } = req.body || {};
-  if (!/^\d{17,20}$/.test(guildId || '')) return res.status(400).json({ error: 'Invalid server ID' });
-  if (nickname && nickname.length > 32) return res.status(400).json({ error: 'Nickname must be 32 characters or fewer' });
-  if (avatar && !/^data:image\/(png|jpeg|gif);base64,/.test(avatar)) return res.status(400).json({ error: 'Avatar must be a PNG, JPG or GIF' });
+  const g = await discord('/users/@me/guilds', { headers: { Authorization: auth } });
+  if (g.status === 401) return { error: [401, { error: 'Your session expired. Please log in again.', code: 'session_expired' }] };
+  if (!g.ok) return { error: [502, { error: 'Could not verify your servers with Discord.' }] };
+
+  if (!g.data.some(x => x.id === SUPPORT_SERVER_ID)) {
+    return { error: [403, { error: 'You must be in the support server to use Plus.' }] };
+  }
+  const guild = g.data.find(x => x.id === guildId);
+  if (!guild) return { error: [403, { error: 'You are not in that server.' }] };
+
+  const perms = BigInt(guild.permissions || 0);
+  const allowed = guild.owner || (perms & MANAGE_GUILD) === MANAGE_GUILD || (perms & ADMIN) === ADMIN;
+  if (!allowed) return { error: [403, { error: 'You need the Manage Server permission.' }] };
+  return { ok: true };
+}
+
+function botHeaders() {
+  return { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`, 'Content-Type': 'application/json' };
+}
+
+// Normalises Discord's member object into what the dashboard needs.
+function shapeProfile(guildId, member) {
+  const uid = member.user.id;
+  const ext = h => (h.startsWith('a_') ? 'gif' : 'png');
+  const cdn = 'https://cdn.discordapp.com';
+  return {
+    nickname: member.nick || '',
+    avatar: member.avatar ? `${cdn}/guilds/${guildId}/users/${uid}/avatars/${member.avatar}.${ext(member.avatar)}?size=256` : null,
+    banner: member.banner ? `${cdn}/guilds/${guildId}/users/${uid}/banners/${member.banner}.${ext(member.banner)}?size=600` : null,
+    globalAvatar: member.user.avatar
+      ? `${cdn}/avatars/${uid}/${member.user.avatar}.png?size=256`
+      : `${cdn}/embed/avatars/${Number((BigInt(uid) >> 22n) % 6n)}.png`,
+    botName: member.user.global_name || member.user.username,
+  };
+}
+
+function discordError(res, r) {
+  // Never forward Discord's 401/403 as-is: a 401 would make the dashboard log the user out.
+  if (r.status === 404 || r.data?.code === 10007 || r.data?.code === 10004) {
+    return send(res, 404, { error: 'Plus bot is not in this server. Invite it first, then try again.' });
+  }
+  const detail =
+    r.data?.errors ? JSON.stringify(r.data.errors) :
+    r.data?.message || `Discord returned ${r.status}`;
+  const status = r.status === 429 ? 429 : r.status >= 500 ? 502 : r.status === 400 ? 400 : 502;
+  return send(res, status, { error: r.status === 403 ? `The bot is missing permissions in this server (${detail}).` : detail });
+}
+
+module.exports = async (req, res) => {
+  if (!process.env.DISCORD_BOT_TOKEN) {
+    return send(res, 500, { error: 'Server is missing DISCORD_BOT_TOKEN.' });
+  }
 
   try {
-    const userHeaders = { Authorization: auth };
-    const botHeaders = { Authorization: `Bot ${botToken}` };
+    // ---------- READ ----------
+    if (req.method === 'GET') {
+      const guildId = String(req.query.guildId || '');
+      if (!/^\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
+      const a = await authorize(req, guildId);
+      if (a.error) return send(res, ...a.error);
 
-    // 1. Who is calling?
-    const me = await discord('/users/@me', userHeaders);
-    if (!me.ok) return res.status(401).json({ error: 'Your session expired. Log in again.' });
-
-    // 2. Do they manage this server?
-    const guilds = await discord('/users/@me/guilds', userHeaders);
-    if (!guilds.ok) return res.status(guilds.status === 429 ? 429 : 401).json({ error: 'Could not verify your servers. Try again shortly.' });
-    const guild = guilds.data.find(g => g.id === guildId);
-    const perms = BigInt(guild?.permissions || 0);
-    if (!guild || !(guild.owner || (perms & MANAGE_GUILD) === MANAGE_GUILD || (perms & ADMIN) === ADMIN)) {
-      return res.status(403).json({ error: 'You need Manage Server permission in that server' });
+      const m = await discord(`/guilds/${guildId}/members/@me`, { headers: botHeaders() });
+      if (!m.ok) return discordError(res, m);
+      return send(res, 200, { profile: shapeProfile(guildId, m.data) });
     }
 
-    // 3. Do they have the Plus role in the support server?
-    const member = await discord(`/guilds/${SUPPORT_SERVER_ID}/members/${me.data.id}`, botHeaders);
-    if (!member.ok || !member.data.roles?.includes(PLUS_ROLE_ID)) {
-      return res.status(403).json({ error: 'You need the Plus role in the support server' });
-    }
+    // ---------- WRITE ----------
+    if (req.method === 'POST') {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      const guildId = String(body.guildId || '');
+      if (!/^\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
+      const a = await authorize(req, guildId);
+      if (a.error) return send(res, ...a.error);
 
-    // 4. Update the bot's own profile in that server
-    const body = {};
-    if (nickname !== undefined) body.nick = nickname || null;
-    if (avatar) body.avatar = avatar;
+      // Only fields present in the request are changed. null clears/reset a field.
+      const patch = {};
 
-    if (Object.keys(body).length) {
-      const result = await discord(`/guilds/${guildId}/members/@me`, botHeaders, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!result.ok) {
-        console.error('[PROFILE] Discord error', result.status, JSON.stringify(result.data));
-        const msg = result.status === 403 ? 'The bot lacks permission (it needs Change Nickname in that server)'
-          : result.status === 404 ? 'The bot is not in that server'
-          : result.status === 429 ? 'Discord is rate limiting profile changes. Wait a minute and try again.'
-          : (result.data?.message || 'Discord rejected the update');
-        return res.status(result.status === 429 ? 429 : 400).json({ error: msg, details: result.data });
+      if ('nickname' in body) {
+        if (body.nickname !== null && (typeof body.nickname !== 'string' || body.nickname.length > 32)) {
+          return send(res, 400, { error: 'Nickname must be 32 characters or fewer.' });
+        }
+        patch.nick = body.nickname || null;
       }
+      if ('bio' in body) {
+        if (body.bio !== null && (typeof body.bio !== 'string' || body.bio.length > 190)) {
+          return send(res, 400, { error: 'Bio must be 190 characters or fewer.' });
+        }
+        patch.bio = body.bio || null;
+      }
+      for (const key of ['avatar', 'banner']) {
+        if (!(key in body)) continue;
+        if (body[key] !== null && !IMAGE_RE.test(String(body[key]))) {
+          return send(res, 400, { error: `Invalid ${key} image.` });
+        }
+        patch[key] = body[key];
+      }
+
+      if (!Object.keys(patch).length) return send(res, 400, { error: 'Nothing to update.' });
+
+      const r = await discord(`/guilds/${guildId}/members/@me`, {
+        method: 'PATCH',
+        headers: botHeaders(),
+        body: JSON.stringify(patch),
+      });
+      if (!r.ok) return discordError(res, r);
+
+      return send(res, 200, { ok: true, updated: Object.keys(patch), profile: shapeProfile(guildId, r.data) });
     }
 
-    // Status/presence is not available over REST: it is set by the bot's gateway connection.
-    const warnings = status ? ['Status was not applied: it needs the bot process to set its presence.'] : [];
-    return res.status(200).json({ success: true, warnings });
-  } catch (error) {
-    console.error('[PROFILE] Unhandled exception:', error);
-    return res.status(500).json({ error: 'Internal server error', details: error.message });
+    res.setHeader('Allow', 'GET, POST');
+    return send(res, 405, { error: 'Method not allowed' });
+  } catch (e) {
+    console.error('update-bot-profile failed:', e);
+    return send(res, 500, { error: 'Unexpected server error. Check the function logs.' });
   }
-}
+};
