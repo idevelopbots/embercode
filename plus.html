@@ -296,6 +296,92 @@
                 padding: 1.5rem;
             }
         }
+
+        /* Overlay Styles */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95) 0%, rgba(13, 7, 9, 0.98) 100%);
+            z-index: 9999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .overlay-content {
+            text-align: center;
+            padding: 3rem;
+            border-radius: 20px;
+            max-width: 500px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .overlay-lock-icon {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+            filter: drop-shadow(0 4px 20px rgba(244, 63, 94, 0.6));
+        }
+
+        .overlay-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: #F43F5E;
+        }
+
+        .overlay-message {
+            color: var(--mu);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .overlay-close-btn {
+            padding: 0.85rem 2rem;
+            background: var(--r);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .overlay-close-btn:hover {
+            background: var(--r2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(244, 63, 94, 0.4);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Success overlay styles */
+        .overlay-success .overlay-lock-icon {
+            color: #22c55e;
+            filter: drop-shadow(0 4px 20px rgba(34, 197, 94, 0.6));
+        }
+
+        .overlay-success .overlay-title {
+            color: #22c55e;
+        }
     </style>
 </head>
 <body>
@@ -304,6 +390,16 @@
         <i></i>
         <i></i>
         <i></i>
+    </div>
+
+    <!-- Overlay for Access Check -->
+    <div id="accessOverlay" class="overlay">
+        <div class="overlay-content">
+            <div class="overlay-lock-icon">🔒</div>
+            <div class="overlay-title">No Access</div>
+            <div class="overlay-message">You need the Plus role to access this feature. Please make sure you have the required role in our server.</div>
+            <button class="overlay-close-btn" onclick="closeOverlay()">Close</button>
+        </div>
     </div>
 
     <!-- Navigation -->
@@ -325,7 +421,7 @@
         <h1>Supercharge your <em>Discord</em> server</h1>
         <p class="lead">The ultimate bot for moderation, music, games, and community management. Join our support server to get started.</p>
         <div class="actions">
-            <a href="#auth" class="btn primary">Get Access</a>
+            <a href="#" class="btn primary" id="getAccessBtn">Get Access</a>
             <a href="#features" class="btn">View Features</a>
         </div>
         <ul class="feats">
@@ -471,6 +567,7 @@
             CLIENT_ID: '1575576830587576441',
             REDIRECT_URI: window.location.origin + window.location.pathname,
             SUPPORT_SERVER_ID: '1575568745471025392',
+            PLUS_ROLE_ID: '1575630956310695976',
             SCOPES: 'identify guilds'
         };
 
@@ -485,6 +582,8 @@
         const userAvatar = document.getElementById('userAvatar');
         const userName = document.getElementById('userName');
         const userId = document.getElementById('userId');
+        const getAccessBtn = document.getElementById('getAccessBtn');
+        const accessOverlay = document.getElementById('accessOverlay');
 
         // ============================================
         // Check for OAuth callback on page load
@@ -514,6 +613,141 @@
             e.preventDefault();
             initiateDiscordLogin();
         });
+
+        // ============================================
+        // Handle Get Access button click
+        // ============================================
+        getAccessBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            
+            // Show overlay with loading state first
+            showOverlay('loading');
+            
+            try {
+                // Check if user is authenticated
+                const accessToken = localStorage.getItem('discord_access_token');
+                
+                if (!accessToken) {
+                    // Not authenticated, redirect to login
+                    closeOverlay();
+                    initiateDiscordLogin();
+                    return;
+                }
+                
+                // Fetch user's roles in the support server
+                const hasPlusRole = await checkUserHasPlusRole(accessToken);
+                
+                if (hasPlusRole) {
+                    // User has the Plus role - allow access
+                    closeOverlay();
+                    showSection('successSection');
+                    // Scroll to auth section
+                    document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    // User doesn't have the Plus role - deny access
+                    showOverlay('denied');
+                }
+                
+            } catch (error) {
+                console.error('Error checking role:', error);
+                showOverlay('denied');
+            }
+        });
+
+        // ============================================
+        // Check if user has Plus role
+        // ============================================
+        async function checkUserHasPlusRole(accessToken) {
+            try {
+                // First, get the user's guilds to find the support server
+                const guildsResponse = await fetch('https://discord.com/api/users/@me/guilds', {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`,
+                    },
+                });
+
+                if (!guildsResponse.ok) {
+                    throw new Error('Failed to fetch guilds');
+                }
+
+                const guilds = await guildsResponse.json();
+                
+                // Check if user is in the support server
+                const supportGuild = guilds.find(guild => guild.id === CONFIG.SUPPORT_SERVER_ID);
+                
+                if (!supportGuild) {
+                    return false;
+                }
+
+                // Note: To check specific roles, you would typically need a backend endpoint
+                // that can query the guild member's roles using a bot token
+                // For now, we'll assume if they're in the server and authenticated, 
+                // they might have the role. In production, you'd need a proper API endpoint.
+                
+                // This is a simplified check - in reality, you'd need to call your backend
+                // which would use the bot token to check member roles
+                const roleCheckResponse = await fetch('/api/check-role', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        guildId: CONFIG.SUPPORT_SERVER_ID,
+                        roleId: CONFIG.PLUS_ROLE_ID
+                    })
+                });
+
+                if (!roleCheckResponse.ok) {
+                    // Fallback: if no backend endpoint, just check server membership
+                    return true;
+                }
+
+                const roleData = await roleCheckResponse.json();
+                return roleData.hasRole || false;
+                
+            } catch (error) {
+                console.error('Error checking role:', error);
+                // If there's an error, deny access by default
+                return false;
+            }
+        }
+
+        // ============================================
+        // Show overlay with different states
+        // ============================================
+        function showOverlay(state) {
+            const overlayContent = accessOverlay.querySelector('.overlay-content');
+            
+            if (state === 'loading') {
+                overlayContent.innerHTML = `
+                    <div class="loading-spinner" style="margin: 0 auto 1.5rem;"></div>
+                    <div class="overlay-title">Checking Access...</div>
+                    <div class="overlay-message">Please wait while we verify your permissions</div>
+                `;
+            } else if (state === 'denied') {
+                overlayContent.innerHTML = `
+                    <div class="overlay-lock-icon">🔒</div>
+                    <div class="overlay-title">No Access</div>
+                    <div class="overlay-message">You need the Plus role to access this feature. Please make sure you have the required role in our server.</div>
+                    <button class="overlay-close-btn" onclick="closeOverlay()">Close</button>
+                `;
+            } else if (state === 'allowed') {
+                overlayContent.innerHTML = `
+                    <div class="overlay-lock-icon" style="color: #22c55e;">🔓</div>
+                    <div class="overlay-title" style="color: #22c55e;">Access Granted!</div>
+                    <div class="overlay-message">Welcome! Redirecting to your dashboard...</div>
+                `;
+            }
+            
+            accessOverlay.classList.add('active');
+        }
+
+        // ============================================
+        // Close overlay
+        // ============================================
+        function closeOverlay() {
+            accessOverlay.classList.remove('active');
+        }
 
         // ============================================
         // Initiate Discord OAuth flow
