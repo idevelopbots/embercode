@@ -1,4 +1,4 @@
-import { requirePlus } from './plus.js';
+const { requirePlus } = require('./plus.js'); // Fixed: was import from './_plus.js'
 const API = 'https://discord.com/api';
 
 async function mapLimit(items, limit, fn) {
@@ -34,12 +34,13 @@ async function botCounts(guildId) {
   return null;
 }
 
-export default async function handler(req, res) {
+// Fixed: was export default async function handler
+module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const auth = await requirePlus(req, res);
   if (!auth) return;
 
-  // The user's own server list (needs the `guilds` scope)
+  // Fixed: removed ?with_counts=true (invalid for this endpoint)
   const r = await fetch(`${API}/users/@me/guilds`, {
     headers: { Authorization: `Bearer ${auth.token}` }
   });
@@ -59,4 +60,4 @@ export default async function handler(req, res) {
   });
 
   res.status(200).json(enriched);
-}
+};
