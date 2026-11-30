@@ -438,15 +438,15 @@
 
     <!-- Commands Section -->
     <section id="commands" class="wrap">
-        <h1>Popular Commands</h1>
+        <h1>Featured Commands</h1>
         <input type="search" id="q" placeholder="Search commands...">
         <ul class="cmds" id="cmdList">
-            <li><code>/play</code><p>Play music from YouTube, Spotify, or SoundCloud</p><span class="pill p0">Music</span></li>
-            <li><code>/ban</code><p>Ban a user from the server</p><span class="pill p2">Moderation</span></li>
-            <li><code>/kick</code><p>Kick a user from the server</p><span class="pill p2">Moderation</span></li>
-            <li><code>/warn</code><p>Issue a warning to a user</p><span class="pill p2">Moderation</span></li>
-            <li><code>/poll</code><p>Create an interactive poll</p><span class="pill p1">Utility</span></li>
-            <li><code>/rank</code><p>Check your level and XP</p><span class="pill p3">Social</span></li>
+            <li><code>/greet-customize</code><p>Lets you customize your welcome message</p><span class="pill p0">Customization</span></li>
+            <li><code>/customize-avatar</code><p>Allows to you configure the bot's avatar</p><span class="pill p2">Customization</span></li>
+            <li><code>/customize-bio</code><p>Allows you to FULLY customize the bot's bio</p><span class="pill p2">Customization</span></li>
+            <li><code>/banner</code><p>Allows to upload a banner, we reccomend 600 × 240 for this</p><span class="pill p2">Customization</span></li>
+            <li><code>/gw-edit</code><p>Allows you to edit the giveaway embed</p><span class="pill p1">Community</span></li>
+            <li><code>/nickname-force</code><p>Allows you to force a user's nickname</p><span class="pill p3">Social</span></li>
         </ul>
     </section>
 
@@ -455,7 +455,7 @@
         <p class="upd">Last updated: November 30, 2026</p>
         <section>
             <h2>Terms of Service</h2>
-            <p>By using Plus Bot, you agree to these terms.</p>
+            <p>By utilizing the Plus feature, you agree to these terms.</p>
         </section>
         <section>
             <h2>Privacy Policy</h2>
@@ -553,7 +553,7 @@
             } catch (error) {
                 console.error('Auth error:', error);
                 showSection('loginSection');
-                alert('Authentication failed. Please try again.');
+                alert('Error authenticating: Error 1000.');
             }
         }
 
