@@ -1,8 +1,7 @@
-// Shared helpers. The leading underscore keeps Vercel from exposing this file as a route.
-export const SUPPORT_SERVER_ID = '1575568745471025392';
-export const PLUS_ROLE_ID = '1575630956310695976';
-export const INVITE_URL = 'https://discord.gg/Ez2F9jaVTE';
-
+// Shared helpers
+const SUPPORT_SERVER_ID = '1575568745471025392';
+const PLUS_ROLE_ID = '1575630956310695976';
+const INVITE_URL = 'https://discord.gg/Ez2F9jaVTE';
 const MANAGE_GUILD = 0x20n;
 const ADMIN = 0x8n;
 
@@ -16,7 +15,7 @@ function getToken(req) {
  * null on failure, so callers just do: const user = await requirePlus(req, res); if (!user) return;
  * On success returns { user, token }.
  */
-export async function requirePlus(req, res) {
+async function requirePlus(req, res) {
   const token = getToken(req);
   if (!token) {
     res.status(401).json({ error: 'Not signed in', code: 'session_expired' });
@@ -30,6 +29,7 @@ export async function requirePlus(req, res) {
     res.status(401).json({ error: 'Invalid or expired token', code: 'session_expired' });
     return null;
   }
+
   const info = await o.json();
   if (!info.user || info.application?.id !== process.env.CLIENT_ID) {
     res.status(401).json({ error: 'Invalid token', code: 'session_expired' });
@@ -56,7 +56,7 @@ export async function requirePlus(req, res) {
  * Use in endpoints that act on a specific server (e.g. update-bot-profile).
  * Confirms the signed-in user is owner / Manage Server / Administrator in that guild.
  */
-export async function requireGuildManager(token, guildId, res) {
+async function requireGuildManager(token, guildId, res) {
   const r = await fetch('https://discord.com/api/users/@me/guilds', {
     headers: { Authorization: `Bearer ${token}` }
   });
@@ -64,13 +64,18 @@ export async function requireGuildManager(token, guildId, res) {
     res.status(401).json({ error: 'Could not verify your servers', code: 'session_expired' });
     return false;
   }
+
   const guilds = await r.json();
   const g = guilds.find(x => x.id === String(guildId));
   const perms = BigInt(g?.permissions || 0);
   const ok = !!g && (g.owner || (perms & MANAGE_GUILD) === MANAGE_GUILD || (perms & ADMIN) === ADMIN);
+
   if (!ok) {
     res.status(403).json({ error: 'You do not have permission to manage that server.' });
     return false;
   }
   return true;
 }
+
+// Export as CommonJS
+module.exports = { requirePlus, requireGuildManager, SUPPORT_SERVER_ID, PLUS_ROLE_ID, INVITE_URL };
