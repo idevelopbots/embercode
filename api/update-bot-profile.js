@@ -1,5 +1,5 @@
 // api/update-bot-profile.js  (Vercel serverless function)
-//
+// test
 // GET  /api/update-bot-profile?guildId=...   -> current bot profile in that server
 // POST /api/update-bot-profile               -> update nickname / bio / avatar / banner
 //
