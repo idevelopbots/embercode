@@ -422,9 +422,9 @@
       sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
     let uid = 0, bn = 0, popId = null;
     const mk = t => ({ id: ++uid, t, vis: true, min: false, ...({
-      con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Hello **world**' },
+      con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Nothing yet, make your embed!' },
       sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
-      sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Button', style: 'Primary', url: '' }] }, img: { items: [''] } }[t]) });
+      sep: { divider: true, spacing: 'Small' }, row: { buttons: [{ label: 'Here is what your button looks like!', style: 'Primary', url: '' }] }, img: { items: [''] } }[t]) });
     const nodes = [];
     const find = (id, arr = nodes) => { for (let i = 0; i < arr.length; i++) { if (arr[i].id === id) return { arr, i }; if (arr[i].kids) { const r = find(id, arr[i].kids); if (r) return r; } } };
     const ensureImgItems = n => {
