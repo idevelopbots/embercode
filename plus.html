@@ -418,13 +418,33 @@ async function handleOAuthCallback(code){
 async function verifyPlusRole(user){
   $('authStatus').textContent = 'Verifying Plus access...';
   try {
-    const list = await fetchGuilds();
-    if (!list.some(g => g.id === CONFIG.SUPPORT_SERVER_ID)) throw new Error('You must be in our support server to access Plus features.');
+    // First check if user is in the support server
+    const r = await api(`https://discord.com/api/users/@me/guilds/${CONFIG.SUPPORT_SERVER_ID}/member`);
+    
+    if (!r.ok) {
+      if (r.status === 404) {
+        throw new Error('You must be in our support server to access Plus features.');
+      }
+      throw new Error('Could not verify your membership.');
+    }
+    
+    const member = await r.json();
+    
+    // Check if user has the Plus role
+    const hasPlusRole = member.roles && member.roles.includes(CONFIG.PLUS_ROLE_ID);
+    
+    if (!hasPlusRole) {
+      throw new Error('You need the <strong>Plus Role</strong> in our support server to access this dashboard.');
+    }
+    
     localStorage.setItem('has_plus_role', 'true');
-    showDashboard(user); loadServers();
+    showDashboard(user); 
+    loadServers();
   } catch (e) {
     localStorage.removeItem('has_plus_role');
-    showAuthGate(); showAuthError(e.message); $('authBtn').disabled = false;
+    showAuthGate(); 
+    showAuthError(e.message); 
+    $('authBtn').disabled = false;
   }
 }
 
