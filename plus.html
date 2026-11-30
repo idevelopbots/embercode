@@ -34,7 +34,7 @@ header{margin-bottom:2rem}
 header h1{background:linear-gradient(90deg,#fff 40%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:10px;font-weight:700;font-size:.9rem;padding:.65rem 1.1rem;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text-main);transition:background .2s,border-color .2s,transform .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:10px;font-weight:700;font-size:.9rem;padding:.65rem 1.1rem;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text-main);transition:background .2s,border-color .2s,transform .15s;text-decoration:none}
 .btn:hover:not(:disabled){background:rgba(255,255,255,.1)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-primary{background:var(--accent);border-color:transparent;color:#fff}
@@ -49,6 +49,9 @@ header h1{background:linear-gradient(90deg,#fff 40%,var(--accent-2));-webkit-bac
 .auth-btn:hover:not(:disabled){background:#4752C4;transform:translateY(-2px);box-shadow:0 12px 32px rgba(88,101,242,.45)}
 .auth-btn:disabled{opacity:.6;cursor:not-allowed}
 .status-msg{color:var(--text-muted);margin-top:1.5rem;font-size:.95rem;max-width:500px;line-height:1.6}
+.status-msg a{color:var(--accent-2);font-weight:700}
+.auth-note{color:var(--text-muted);font-size:.8rem;margin-top:1rem;max-width:460px;line-height:1.5}
+.auth-note a{color:var(--accent-2)}
 
 /* User bar */
 .user-bar{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:1.25rem 1.5rem;display:flex;align-items:center;gap:1.25rem;margin-bottom:2rem;backdrop-filter:blur(10px)}
@@ -81,7 +84,7 @@ header h1{background:linear-gradient(90deg,#fff 40%,var(--accent-2));-webkit-bac
 .card-header{display:flex;align-items:center;gap:1rem}
 .server-icon{width:50px;height:50px;border-radius:12px;object-fit:cover;background:#1b0f13;flex-shrink:0}
 .card-title{font-size:1.05rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.card-members{color:var(--text-muted);font-size:.85rem;margin-top:.2rem}
+.card-members{color:var(--text-muted);font-size:.85rem;margin-top:.2rem;min-height:1.1em}
 .card-footer{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .badge{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .75rem;border-radius:99px;font-size:.8rem;font-weight:600;width:fit-content}
 .badge-success{background:var(--success-bg);color:var(--success);border:1px solid rgba(34,197,94,.2)}
@@ -174,7 +177,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.4}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<!-- AUTH GATE -->
+<!-- AUTH GATE (visible by default; the dashboard only appears after the server confirms Plus) -->
 <div id="authGate">
   <div class="lock-icon-container">
     <svg width="120" height="120" viewBox="0 0 24 24" fill="none"><path d="M12 2C9.243 2 7 4.243 7 7V10H6C4.897 10 4 10.897 4 12V20C4 21.103 4.897 22 6 22H18C19.103 22 20 21.103 20 20V12C20 10.897 19.103 10 18 10H17V7C17 4.243 14.757 2 12 2ZM9 7C9 5.346 10.346 4 12 4C13.654 4 15 5.346 15 7V10H9V7ZM12 17C10.896 17 10 16.104 10 15C10 13.896 10.896 13 12 13C13.104 13 14 13.896 14 15C14 16.104 13.104 17 12 17Z" fill="#F43F5E"/></svg>
@@ -185,6 +188,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.4}
     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
     Authenticate with Discord
   </button>
+  <p class="auth-note">Signing in will add you to our <a href="https://discord.gg/Ez2F9jaVTE" target="_blank" rel="noopener">support server</a> if you aren't already a member.</p>
   <p id="authStatus" class="status-msg"></p>
 </div>
 
@@ -320,8 +324,8 @@ const CONFIG = {
   CLIENT_ID: '1575576830587576441',
   REDIRECT_URI: window.location.origin + '/plus.html',
   SUPPORT_SERVER_ID: '1575568745471025392',
-  PLUS_ROLE_ID: '1575630956310695976',
-  SCOPES: 'identify guilds guilds.members.read'  // Added guilds.members.read
+  SUPPORT_INVITE: 'https://discord.gg/Ez2F9jaVTE',
+  SCOPES: 'identify guilds guilds.members.read guilds.join'
 };
 const PROFILE_API = '/api/update-bot-profile';
 const $ = id => document.getElementById(id);
@@ -344,117 +348,91 @@ function defaultIcon(id){return `https://cdn.discordapp.com/embed/avatars/${Numb
 function guildIcon(g){return g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : defaultIcon(g.id)}
 function canManage(g){const p = BigInt(g.permissions || 0); return g.owner || (p & MANAGE_GUILD) === MANAGE_GUILD || (p & ADMIN) === ADMIN}
 function debounce(fn, ms){let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
-async function fetchGuilds() {
-  const token = localStorage.getItem('discord_access_token');
-  if (!token) throw new Error('No authentication token found.');
 
-  // Fetch enriched guild data FROM YOUR BACKEND
-  // Your backend should join the basic guild list with cached member counts
-  const res = await fetch('/api/guilds', {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-
-  if (!res.ok) {
-    if (res.status === 401) throw new Error('Session expired');
-    throw new Error('Failed to fetch servers');
-  }
-
-  return await res.json();
-}
-/* Wraps Discord/API calls. Only an expired Discord token logs the user out;
-   any other error from our own API is shown instead of silently kicking them out. */
+/* Wraps API calls. An expired Discord token, or a revoked Plus role, logs the user out. */
 async function api(url, opts = {}){
   const token = localStorage.getItem('discord_access_token');
-  
-  // Don't add Authorization header if there's no token (e.g., during initial auth)
   const headers = {...(opts.headers||{})};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const res = await fetch(url, {...opts, headers});
-  
-  // Only treat 401 as session expired if we actually sent a token
-  if (res.status === 401 && token) {
+
+  if (token && res.status === 401) {
     let expired = false;
-    
-    // For Discord API endpoints, any 401 means the token is invalid/expired
     if (url.startsWith('https://discord.com/api/')) {
       expired = true;
-    } 
-    // For our own API, check the error code
-    else if (url.startsWith('/')) {
-      try { 
+    } else if (url.startsWith('/')) {
+      try {
         const data = await res.clone().json();
         expired = data.code === 'session_expired' || data.error === 'invalid_token';
       } catch {}
     }
-    
-    if (expired) { 
-      logout('Your session expired. Please log in again.'); 
-      throw new Error('Session expired'); 
-    }
+    if (expired) { logout('Your session expired. Please log in again.'); throw new Error('Session expired'); }
   }
-  
+
+  if (res.status === 403 && url.startsWith('/')) {
+    const d = await res.clone().json().catch(() => ({}));
+    if (d.code === 'plus_required') { logout('Your Plus access is no longer active.'); throw new Error('Session expired'); }
+  }
+
   return res;
 }
 
-  
-/* ---------- Init & session ---------- */
+/* Discord only returns member counts when with_counts=true is requested */
+async function fetchGuilds(){
+  const res = await api('https://discord.com/api/users/@me/guilds?with_counts=true');
+  if (!res.ok) throw new Error('Failed to fetch servers');
+  return res.json();
+}
 
+/* ---------- Init & session ---------- */
 window.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(location.search);
   const code = params.get('code'), error = params.get('error');
-  
-  // 1. Handle Discord OAuth Callback
+
   if (code) {
     const expected = sessionStorage.getItem('oauth_state');
     sessionStorage.removeItem('oauth_state');
-    
-    // Security check: Ensure state matches to prevent CSRF
     if (!expected || params.get('state') !== expected) {
       history.replaceState({}, '', location.pathname);
-      showAuthGate(); 
-      showAuthError('Login verification failed. Please try again.'); 
+      showAuthGate();
+      showAuthError('Login verification failed. Please try again.');
       return;
     }
     await handleOAuthCallback(code);
-  } 
-  // 2. Handle Auth Errors from Discord
-  else if (error) { 
-    showAuthGate(); 
-    showAuthError(`Authentication failed: ${error}`); 
-  } 
-  // 3. Check for existing valid session
-  else {
+  } else if (error) {
+    history.replaceState({}, '', location.pathname);
+    showAuthGate();
+    showAuthError(`Authentication failed: ${params.get('error_description') || error}`);
+  } else {
     checkExistingSession();
   }
 });
 
-function checkExistingSession(){
+/* The server is the only source of truth: it validates the token and the Plus role on every load.
+   Nothing stored in localStorage can grant access. */
+async function checkExistingSession(){
   const token = localStorage.getItem('discord_access_token');
-  const userStr = localStorage.getItem('discord_user');
-  const hasPlus = localStorage.getItem('has_plus_role');
-  
-  // STRICT CHECK: Must have token, user data, AND the verified Plus flag
-  if (token && userStr && hasPlus === 'true') {
-    try {
-      const u = JSON.parse(userStr);
-      showDashboard(u); 
-      loadServers();
-    } catch (e) {
-      // If user data is corrupted, force re-login
-      clearSession();
-      showAuthGate();
+  if (!token) { clearSession(); return showAuthGate(); }
+  try {
+    const r = await fetch('/api/verify-plus', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+    if (r.status === 403) {
+      const d = await r.json().catch(() => ({}));
+      clearSession(); showAuthGate();
+      showAuthError(d.error || 'You need the Plus Role to access this dashboard.');
+      return;
     }
-  } else {
-    // If any piece is missing, clear everything and show gate
-    clearSession();
-    showAuthGate();
+    if (!r.ok) throw new Error('verify failed');
+    const { user } = await r.json();
+    localStorage.setItem('discord_user', JSON.stringify(user));
+    showDashboard(user);
+    loadServers();
+  } catch {
+    clearSession(); showAuthGate();
   }
 }
 
-function clearSession() {
+function clearSession(){
   ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
 }
 
@@ -472,101 +450,40 @@ function handleAuth(){
   location.href = u.toString();
 }
 
+/* The backend exchanges the code, adds the user to the support server (guilds.join),
+   and only returns a token if they hold the Plus role. */
 async function handleOAuthCallback(code){
   $('authStatus').textContent = 'Signing you in...';
   $('authBtn').disabled = true;
   try {
-    // Exchange code for token via our backend
     const r = await fetch('/api/auth', {
-      method:'POST', 
-      headers:{'Content-Type':'application/json'}, 
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({code})
     });
-    
-    if (!r.ok) { 
-      const e = await r.json().catch(()=>({})); 
-      throw new Error(e.details || e.error || 'Token exchange failed'); 
-    }
-    
-    const t = await r.json();
-    
-    // Store token temporarily
-    localStorage.setItem('discord_access_token', t.access_token);
-    
-    // Get user info directly to avoid api() wrapper issues during auth
-    const meRes = await fetch('https://discord.com/api/users/@me', {
-      headers: { Authorization: `Bearer ${t.access_token}` }
-    });
-    
-    if (!meRes.ok) throw new Error('Failed to retrieve user profile');
-    
-    const me = await meRes.json();
-    localStorage.setItem('discord_user', JSON.stringify(me));
-    
-    // Clean URL
-    history.replaceState({}, '', location.pathname);
-    
-    // VERIFY ROLE BEFORE GRANTING ACCESS
-    await verifyPlusRole(me);
-    
-  } catch (e) {
-    history.replaceState({}, '', location.pathname);
-    clearSession(); // Clear partial data on failure
-    showAuthGate(); 
-    showAuthError(e.message); 
-    $('authBtn').disabled = false;
-  }
-}
-
-async function verifyPlusRole(user){
-  $('authStatus').textContent = 'Verifying Plus access...';
-  try {
-    const token = localStorage.getItem('discord_access_token');
-    
-    // Fetch member object from support server to check roles
-    // Requires 'guilds.members.read' scope
-    const r = await fetch(`https://discord.com/api/users/@me/guilds/${CONFIG.SUPPORT_SERVER_ID}/member`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    
     if (!r.ok) {
-      if (r.status === 404) {
-        throw new Error('You must be in our support server to access Plus features.');
-      }
-      if (r.status === 401) {
-        throw new Error('Session invalid. Please log in again.');
-      }
-      throw new Error('Could not verify server membership.');
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.error === 'Discord API Error' ? (e.details || e.error) : (e.error || e.details || 'Token exchange failed'));
     }
-    
-    const member = await r.json();
-    
-    // Check for the specific Plus Role ID
-    const hasPlusRole = member.roles && member.roles.includes(CONFIG.PLUS_ROLE_ID);
-    
-    if (!hasPlusRole) {
-      throw new Error('You need the <strong>Plus Role</strong> in our support server to access this dashboard.');
-    }
-    
-    // Grant access
-    localStorage.setItem('has_plus_role', 'true');
-    showDashboard(user); 
-    loadServers();
-    
+    const t = await r.json();
+    localStorage.setItem('discord_access_token', t.access_token);
+    history.replaceState({}, '', location.pathname);
+    await checkExistingSession();
   } catch (e) {
+    history.replaceState({}, '', location.pathname);
     clearSession();
-    showAuthGate(); 
-    showAuthError(e.message); 
-    $('authBtn').disabled = false;
+    showAuthGate();
+    showAuthError(e.message);
   }
 }
 
 function logout(msg){
   clearSession();
-  closeModalDirect(true); 
+  closeModalDirect(true);
   showAuthGate();
   if (msg) showAuthError(msg);
 }
+
 async function loadServers(force){
   $('serverGrid').innerHTML = '<div class="skeleton"></div>'.repeat(6);
   $('refreshBtn').disabled = true;
@@ -587,7 +504,7 @@ function renderServers(){
   const q = query.toLowerCase();
   const list = guilds.filter(g => (filter === 'all' || canManage(g)) && g.name.toLowerCase().includes(q));
   const grid = $('serverGrid'); grid.innerHTML = '';
-  
+
   if (!list.length) {
     grid.innerHTML = `<div class="empty"><p>${q ? 'No servers match your search.' : 'No servers you can manage yet.'}</p>${filter==='manage' && !q ? '<p style="margin-top:.5rem;font-size:.9rem">You need the Manage Server permission. Switch to All to see every server.</p>' : ''}</div>`;
     return;
@@ -595,29 +512,22 @@ function renderServers(){
 
   list.forEach(g => {
     const manage = canManage(g), icon = guildIcon(g);
-    
-    // UPDATED LOGIC HERE:
-    // If count exists, show it. If it's 0, show 0. If missing, show '...'.
     const count = g.approximate_member_count;
-// In renderServers(), replace the members line with:
-const count = g.approximate_member_count;
-const members = (count && count > 0) 
-  ? `${count.toLocaleString()} members` 
-  : ''; // Shows nothing instead of "?"
+    const members = count > 0 ? `${count.toLocaleString()} members` : '';
+
     const card = document.createElement(manage ? 'button' : 'div');
     card.className = 'card ' + (manage ? 'manageable' : 'no-permission');
-    
     card.innerHTML = `
       <div class="card-header">
-        <img src="${icon}" class="server-icon" alt="" loading="lazy">
-        <div><div class="card-title">${escapeHtml(g.name)}</div><div class="card-members">${members} members</div></div>
+        <img src="${escapeHtml(icon)}" class="server-icon" alt="" loading="lazy">
+        <div><div class="card-title">${escapeHtml(g.name)}</div><div class="card-members">${members}</div></div>
       </div>
       <div class="card-footer">
         ${manage
           ? `<span class="badge badge-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>${g.owner ? 'Owner' : 'Can manage'}</span><span class="open-hint">Open</span>`
           : '<span class="badge badge-muted">No permission</span>'}
       </div>`;
-      
+
     if (manage) card.addEventListener('click', () => openServerDashboard(g, icon));
     grid.appendChild(card);
   });
@@ -638,7 +548,6 @@ function openServerDashboard(g, icon){
   $('modalId').textContent = `ID: ${g.id}`;
   loadStats(g);
 
-  // Start from a blank, locked form until the real profile has loaded
   profileReady = false; botDefaultAvatar = DEFAULT_AVATAR;
   $('botNickname').value = ''; $('botBio').value = '';
   $('botAvatar').value = ''; $('botBanner').value = '';
@@ -672,11 +581,9 @@ async function loadProfile(guildId){
     if (e.message === 'Session expired' || !currentGuild || currentGuild.id !== guildId) return;
     $('dirtyNote').classList.add('err');
     $('dirtyNote').textContent = e.message + ' Saving is disabled until this loads.';
-    return;
   }
 }
 
-/* Puts a profile returned by the server into the form and makes it the new baseline */
 function applyProfile(p, bio){
   botDefaultAvatar = p.globalAvatar || DEFAULT_AVATAR;
   $('botNickname').value = p.nickname || '';
@@ -766,7 +673,6 @@ function updatePreview(){
   $('pvBanner').style.backgroundImage = currentBanner ? `url("${currentBanner}")` : '';
 }
 
-/* Shows the current avatar/banner in the upload boxes */
 function paintImages(){
   [['avatar', currentAvatar], ['banner', currentBanner]].forEach(([k, v]) => {
     const K = k[0].toUpperCase() + k.slice(1);
@@ -805,7 +711,6 @@ function processImage(file, maxW, maxH, preferJpeg){
       URL.revokeObjectURL(url);
       const jpeg = preferJpeg || file.type === 'image/jpeg';
       let out = jpeg ? c.toDataURL('image/jpeg', .9) : c.toDataURL('image/png');
-      // Keep the request comfortably under the host's body size limit
       for (const q of [.8, .7, .55]) { if (out.length < 1.6e6) break; out = c.toDataURL('image/jpeg', q); }
       resolve(out);
     };
@@ -833,12 +738,11 @@ async function saveBotProfile(){
   const btn = $('saveProfileBtn'), snap = snapshot(), guildId = currentGuild.id;
   saving = true; btn.disabled = true; btn.textContent = 'Saving...';
 
-  // Only send what actually changed
   const payload = {guildId};
   if (snap.nickname !== baseline.nickname) payload.nickname = snap.nickname || null;
   if (snap.bio !== baseline.bio) payload.bio = snap.bio || null;
-  if (snap.avatar !== baseline.avatar) payload.avatar = snap.avatar;   // data URI, or null to reset
-  if (snap.banner !== baseline.banner) payload.banner = snap.banner;   // data URI, or null to remove
+  if (snap.avatar !== baseline.avatar) payload.avatar = snap.avatar;
+  if (snap.banner !== baseline.banner) payload.banner = snap.banner;
 
   try {
     const r = await api(PROFILE_API, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
@@ -849,7 +753,6 @@ async function saveBotProfile(){
         : r.status === 413 ? 'Image is too large. Try a smaller one.'
         : `Failed to update profile (${r.status})`));
     }
-    // Trust what Discord actually stored, not what we sent
     if (currentGuild && currentGuild.id === guildId) {
       cacheBio(guildId, snap.bio);
       applyProfile(out.profile, snap.bio);
@@ -871,12 +774,14 @@ function showAuthGate(){
   $('authGate').classList.remove('hidden'); $('dashboardContent').classList.add('hidden');
   $('authStatus').textContent = ''; $('authBtn').disabled = false;
 }
-function showAuthError(m){ 
+function showAuthError(m){
+  // Escape the message, then turn the support invite into a clickable link
+  const safe = escapeHtml(m).replace(escapeHtml(CONFIG.SUPPORT_INVITE),
+    `<a href="${CONFIG.SUPPORT_INVITE}" target="_blank" rel="noopener">${CONFIG.SUPPORT_INVITE}</a>`);
   $('authStatus').innerHTML = `
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#F43F5E" style="vertical-align:middle;margin-right:8px">
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-    </svg>
-    ${m}`; 
+    </svg>${safe}`;
 }
 function showDashboard(u){
   $('authGate').classList.add('hidden'); $('dashboardContent').classList.remove('hidden');
