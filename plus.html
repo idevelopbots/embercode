@@ -360,39 +360,43 @@ async function fetchGuilds() {
 
   let guilds = await res.json();
 
-  // Step 2: Enrich with counts using the member endpoint
-  // This works for servers the USER is in, even if the bot isn't
-  for (let i = 0; i < guilds.length; i += 5) {
-    const batch = guilds.slice(i, i + 5);
+  // Step 2: Fetch member counts using the CORRECT endpoint
+  // GET /guilds/{id}?with_counts=true actually returns approximate_member_count
+  // We batch requests to avoid hitting Discord's rate limit (50 req/60s for users)
+  const BATCH_SIZE = 8;
+  
+  for (let i = 0; i < guilds.length; i += BATCH_SIZE) {
+    const batch = guilds.slice(i, i + BATCH_SIZE);
     
     await Promise.all(
       batch.map(async (g) => {
         try {
-          // Use /member endpoint with with_counts=true
-          // Requires 'guilds.members.read' scope
           const detailRes = await fetch(
-            `https://discord.com/api/users/@me/guilds/${g.id}/member?with_counts=true`, 
+            `https://discord.com/api/guilds/${g.id}?with_counts=true`, 
             { headers: { Authorization: `Bearer ${token}` } }
           );
           
           if (detailRes.ok) {
             const details = await detailRes.json();
-            g.approximate_member_count = details.approximate_member_count || 0;
-            g.approximate_presence_count = details.approximate_presence_count || 0;
+            // These fields are guaranteed to exist when ?with_counts=true succeeds
+            g.approximate_member_count = details.approximate_member_count;
+            g.approximate_presence_count = details.approximate_presence_count;
           } else {
-            // If member endpoint fails (e.g., left server recently), default to 0
-            g.approximate_member_count = 0;
+            // 403 means we can't access this guild's details (left server, etc.)
+            // Set to null so renderServers shows "..." instead of "?"
+            g.approximate_member_count = null;
           }
         } catch (e) {
           console.warn(`Could not fetch counts for ${g.name}:`, e);
-          g.approximate_member_count = 0;
+          g.approximate_member_count = null;
         }
       })
     );
     
-    // Small delay between batches to avoid rate limits
-    if (i + 5 < guilds.length) {
-      await new Promise(resolve => setTimeout(resolve, 250));
+    // Wait between batches to respect rate limits
+    // Discord allows ~50 requests per 60 seconds for user tokens
+    if (i + BATCH_SIZE < guilds.length) {
+      await new Promise(resolve => setTimeout(resolve, 1200));
     }
   }
 
