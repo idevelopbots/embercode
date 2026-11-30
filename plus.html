@@ -360,16 +360,18 @@ async function fetchGuilds() {
 
   let guilds = await res.json();
 
-  // Step 2: Fetch member counts in batches of 5 to avoid rate limits
-  // Process 5 at a time with small delays between batches
+  // Step 2: Enrich with counts using the member endpoint
+  // This works for servers the USER is in, even if the bot isn't
   for (let i = 0; i < guilds.length; i += 5) {
     const batch = guilds.slice(i, i + 5);
     
     await Promise.all(
       batch.map(async (g) => {
         try {
+          // Use /member endpoint with with_counts=true
+          // Requires 'guilds.members.read' scope
           const detailRes = await fetch(
-            `https://discord.com/api/guilds/${g.id}?with_counts=true`, 
+            `https://discord.com/api/users/@me/guilds/${g.id}/member?with_counts=true`, 
             { headers: { Authorization: `Bearer ${token}` } }
           );
           
@@ -377,17 +379,20 @@ async function fetchGuilds() {
             const details = await detailRes.json();
             g.approximate_member_count = details.approximate_member_count || 0;
             g.approximate_presence_count = details.approximate_presence_count || 0;
+          } else {
+            // If member endpoint fails (e.g., left server recently), default to 0
+            g.approximate_member_count = 0;
           }
         } catch (e) {
           console.warn(`Could not fetch counts for ${g.name}:`, e);
-          g.approximate_member_count = 0; // Fallback instead of ?
+          g.approximate_member_count = 0;
         }
       })
     );
     
-    // Small delay between batches to be nice to Discord's API
+    // Small delay between batches to avoid rate limits
     if (i + 5 < guilds.length) {
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
   }
 
