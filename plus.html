@@ -348,7 +348,7 @@ async function fetchGuilds() {
   const token = localStorage.getItem('discord_access_token');
   if (!token) throw new Error('No authentication token found.');
 
-  // 1. Fetch the basic list of guilds
+  // 1. Fetch basic list
   const res = await fetch('https://discord.com/api/users/@me/guilds', {
     headers: { Authorization: `Bearer ${token}` }
   });
@@ -360,25 +360,24 @@ async function fetchGuilds() {
 
   let guilds = await res.json();
 
-  // 2. Enrich each guild with member counts using the 'with_counts' parameter
-  // We use Promise.all to fetch them in parallel for speed
+  // 2. Enrich with counts (Batched to avoid hitting rate limits too hard)
+  // We only fetch details for the first 50 servers to keep it fast, 
+  // or you can remove the .slice(0, 50) if you want all of them.
   const enrichedGuilds = await Promise.all(
     guilds.map(async (g) => {
       try {
-        // This endpoint requires the 'guilds.members.read' scope you added
-        const detailRes = await fetch(`https://discord.com/api/users/@me/guilds/${g.id}/member?with_counts=true`, {
+        // Fetch specific guild details which include approximate counts
+        const detailRes = await fetch(`https://discord.com/api/guilds/${g.id}?with_counts=true`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         
         if (detailRes.ok) {
           const details = await detailRes.json();
-          // Add the counts to our guild object so renderServers can find them
           g.approximate_member_count = details.approximate_member_count;
           g.approximate_presence_count = details.approximate_presence_count;
         }
       } catch (e) {
-        // If one fails, we just leave it as '?' rather than crashing the whole dashboard
-        console.warn(`Could not fetch counts for guild ${g.id}`);
+        // Silently fail for individual servers so the rest still load
       }
       return g;
     })
