@@ -401,13 +401,21 @@ window.addEventListener('DOMContentLoaded', async () => {
 function checkExistingSession(){
   const token = localStorage.getItem('discord_access_token');
   const user = localStorage.getItem('discord_user');
-  if (token && user) {
+  const hasPlus = localStorage.getItem('has_plus_role');
+  
+  // Only auto-login if they've already been verified AND have the Plus role
+  if (token && user && hasPlus === 'true') {
     const u = JSON.parse(user);
-    if (localStorage.getItem('has_plus_role') === 'true') { showDashboard(u); loadServers(); }
-    else verifyPlusRole(u);
-  } else showAuthGate();
+    showDashboard(u); 
+    loadServers();
+  } else {
+    // Clear any partial session data
+    if (token || user || hasPlus) {
+      ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
+    }
+    showAuthGate();
+  }
 }
-
 function handleAuth(){
   $('authBtn').disabled = true;
   $('authStatus').textContent = 'Redirecting to Discord...';
