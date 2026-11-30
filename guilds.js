@@ -1,5 +1,4 @@
-import { requirePlus } from './_plus.js';
-
+import { requirePlus } from './plus.js';
 const API = 'https://discord.com/api';
 
 async function mapLimit(items, limit, fn) {
@@ -41,7 +40,7 @@ export default async function handler(req, res) {
   if (!auth) return;
 
   // The user's own server list (needs the `guilds` scope)
-  const r = await fetch(`${API}/users/@me/guilds?with_counts=true`, {
+  const r = await fetch(`${API}/users/@me/guilds`, {
     headers: { Authorization: `Bearer ${auth.token}` }
   });
   if (!r.ok) return res.status(r.status === 401 ? 401 : 502).json({
