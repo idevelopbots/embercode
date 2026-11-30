@@ -380,7 +380,7 @@ async function api(url, opts = {}){
 
 /* Discord only returns member counts when with_counts=true is requested */
 async function fetchGuilds(){
-  const res = await api('https://discord.com/api/users/@me/guilds?with_counts=true');
+  const res = await api('/api/guilds');
   if (!res.ok) throw new Error('Failed to fetch servers');
   return res.json();
 }
