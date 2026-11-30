@@ -619,7 +619,7 @@ function renderServers(){
     const manage = canManage(g), icon = guildIcon(g);
     const card = document.createElement(manage ? 'button' : 'div');
     card.className = 'card ' + (manage ? 'manageable' : 'no-permission');
-    const members = g.approximate_member_count != null ? g.approximate_member_count.toLocaleString() : '?';
+    const members = g.approximate_member_count ? g.approximate_member_count.toLocaleString() : '...';
     card.innerHTML = `
       <div class="card-header">
         <img src="${icon}" class="server-icon" alt="" loading="lazy">
