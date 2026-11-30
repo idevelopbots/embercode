@@ -17,7 +17,6 @@ export default async function handler(req, res) {
 
     const info = await response.json();
     
-    // Check if token belongs to your app
     if (!info.user || info.application?.id !== process.env.CLIENT_ID) {
       return res.status(401).json({ error: 'Invalid token', code: 'session_expired' });
     }
