@@ -88,7 +88,7 @@ function discordError(res, r) {
   return send(res, status, { error: r.status === 403 ? `The bot is missing permissions in this server (${detail}).` : detail });
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   if (!process.env.DISCORD_BOT_TOKEN) {
     return send(res, 500, { error: 'Server is missing DISCORD_BOT_TOKEN.' });
   }
@@ -157,4 +157,4 @@ module.exports = async (req, res) => {
     console.error('update-bot-profile failed:', e);
     return send(res, 500, { error: 'Unexpected server error. Check the function logs.' });
   }
-};
+}
