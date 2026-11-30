@@ -805,7 +805,9 @@ function showAuthGate(){
   $('authGate').classList.remove('hidden'); $('dashboardContent').classList.add('hidden');
   $('authStatus').textContent = ''; $('authBtn').disabled = false;
 }
-function showAuthError(m){ $('authStatus').innerHTML = `<span style="color:var(--accent)">⚠️ ${escapeHtml(m)}</span>`; }
+function showAuthError(m){ 
+  $('authStatus').innerHTML = `<span style="color:#F43F5E">⚠️</span> ${m}`; 
+}
 function showDashboard(u){
   $('authGate').classList.add('hidden'); $('dashboardContent').classList.remove('hidden');
   $('uName').textContent = u.global_name || u.username;
