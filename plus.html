@@ -600,10 +600,12 @@ async function saveBotProfile(){
     const payload = {guildId, nickname: snap.nickname || null, status: snap.status || null, statusType: snap.statusType};
     if (snap.avatar && snap.avatar !== baseline.avatar) payload.avatar = snap.avatar;
     const r = await api('/api/update-bot-profile', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-    if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.error || 'Failed to update profile'); }
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(out.error || (r.status === 404 ? 'Save endpoint not found. Deploy api/update-bot-profile.js.' : `Failed to update profile (${r.status})`));
     try { localStorage.setItem('profile_' + guildId, JSON.stringify(snap)); } catch {}
     baseline = snap;
     toast('Bot profile saved', true);
+    (out.warnings || []).forEach(w => setTimeout(() => toast(w), 600));
   } catch (e) {
     if (e.message !== 'Session expired') toast(e.message);
   } finally {
