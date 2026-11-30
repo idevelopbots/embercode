@@ -386,36 +386,59 @@ async function api(url, opts = {}){
 window.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(location.search);
   const code = params.get('code'), error = params.get('error');
-  if (error) { showAuthGate(); showAuthError(`Authentication failed: ${error}`); return; }
+  
+  // 1. Handle Discord OAuth Callback
   if (code) {
     const expected = sessionStorage.getItem('oauth_state');
     sessionStorage.removeItem('oauth_state');
+    
+    // Security check: Ensure state matches to prevent CSRF
     if (!expected || params.get('state') !== expected) {
       history.replaceState({}, '', location.pathname);
-      showAuthGate(); showAuthError('Login could not be verified. Please try again.'); return;
+      showAuthGate(); 
+      showAuthError('Login verification failed. Please try again.'); 
+      return;
     }
     await handleOAuthCallback(code);
-  } else checkExistingSession();
+  } 
+  // 2. Handle Auth Errors from Discord
+  else if (error) { 
+    showAuthGate(); 
+    showAuthError(`Authentication failed: ${error}`); 
+  } 
+  // 3. Check for existing valid session
+  else {
+    checkExistingSession();
+  }
 });
 
 function checkExistingSession(){
   const token = localStorage.getItem('discord_access_token');
-  const user = localStorage.getItem('discord_user');
+  const userStr = localStorage.getItem('discord_user');
   const hasPlus = localStorage.getItem('has_plus_role');
   
-  // Only auto-login if they've already been verified AND have the Plus role
-  if (token && user && hasPlus === 'true') {
-    const u = JSON.parse(user);
-    showDashboard(u); 
-    loadServers();
-  } else {
-    // Clear any partial session data
-    if (token || user || hasPlus) {
-      ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
+  // STRICT CHECK: Must have token, user data, AND the verified Plus flag
+  if (token && userStr && hasPlus === 'true') {
+    try {
+      const u = JSON.parse(userStr);
+      showDashboard(u); 
+      loadServers();
+    } catch (e) {
+      // If user data is corrupted, force re-login
+      clearSession();
+      showAuthGate();
     }
+  } else {
+    // If any piece is missing, clear everything and show gate
+    clearSession();
     showAuthGate();
   }
 }
+
+function clearSession() {
+  ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
+}
+
 function handleAuth(){
   $('authBtn').disabled = true;
   $('authStatus').textContent = 'Redirecting to Discord...';
@@ -434,34 +457,43 @@ async function handleOAuthCallback(code){
   $('authStatus').textContent = 'Signing you in...';
   $('authBtn').disabled = true;
   try {
-    const r = await fetch('/api/auth', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code})});
+    // Exchange code for token via our backend
+    const r = await fetch('/api/auth', {
+      method:'POST', 
+      headers:{'Content-Type':'application/json'}, 
+      body: JSON.stringify({code})
+    });
+    
     if (!r.ok) { 
       const e = await r.json().catch(()=>({})); 
       throw new Error(e.details || e.error || 'Token exchange failed'); 
     }
+    
     const t = await r.json();
     
-    // Store the token
+    // Store token temporarily
     localStorage.setItem('discord_access_token', t.access_token);
     
-    // Get user info using the fresh token directly (not through api() wrapper yet)
+    // Get user info directly to avoid api() wrapper issues during auth
     const meRes = await fetch('https://discord.com/api/users/@me', {
       headers: { Authorization: `Bearer ${t.access_token}` }
     });
     
-    if (!meRes.ok) {
-      throw new Error('Failed to get user information from Discord');
-    }
+    if (!meRes.ok) throw new Error('Failed to retrieve user profile');
     
     const me = await meRes.json();
     localStorage.setItem('discord_user', JSON.stringify(me));
     
+    // Clean URL
     history.replaceState({}, '', location.pathname);
     
-    // Now verify Plus role
+    // VERIFY ROLE BEFORE GRANTING ACCESS
     await verifyPlusRole(me);
+    
   } catch (e) {
     history.replaceState({}, '', location.pathname);
+    clearSession(); // Clear partial data on failure
+    showAuthGate(); 
     showAuthError(e.message); 
     $('authBtn').disabled = false;
   }
@@ -472,7 +504,8 @@ async function verifyPlusRole(user){
   try {
     const token = localStorage.getItem('discord_access_token');
     
-    // Check if user is in the support server and has the Plus role
+    // Fetch member object from support server to check roles
+    // Requires 'guilds.members.read' scope
     const r = await fetch(`https://discord.com/api/users/@me/guilds/${CONFIG.SUPPORT_SERVER_ID}/member`, {
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -482,25 +515,27 @@ async function verifyPlusRole(user){
         throw new Error('You must be in our support server to access Plus features.');
       }
       if (r.status === 401) {
-        throw new Error('Authentication failed. Please try logging in again.');
+        throw new Error('Session invalid. Please log in again.');
       }
-      throw new Error('Could not verify your membership.');
+      throw new Error('Could not verify server membership.');
     }
     
     const member = await r.json();
     
-    // Check if user has the Plus role
+    // Check for the specific Plus Role ID
     const hasPlusRole = member.roles && member.roles.includes(CONFIG.PLUS_ROLE_ID);
     
     if (!hasPlusRole) {
       throw new Error('You need the <strong>Plus Role</strong> in our support server to access this dashboard.');
     }
     
+    // Grant access
     localStorage.setItem('has_plus_role', 'true');
     showDashboard(user); 
     loadServers();
+    
   } catch (e) {
-    localStorage.removeItem('has_plus_role');
+    clearSession();
     showAuthGate(); 
     showAuthError(e.message); 
     $('authBtn').disabled = false;
@@ -508,19 +543,11 @@ async function verifyPlusRole(user){
 }
 
 function logout(msg){
-  ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
-  closeModalDirect(true); showAuthGate();
+  clearSession();
+  closeModalDirect(true); 
+  showAuthGate();
   if (msg) showAuthError(msg);
 }
-
-/* ---------- Servers ---------- */
-async function fetchGuilds(){
-  const r = await api('https://discord.com/api/users/@me/guilds?with_counts=true');
-  if (r.status === 429) throw new Error('Discord is rate limiting requests. Wait a few seconds and refresh.');
-  if (!r.ok) throw new Error('Failed to fetch servers');
-  return r.json();
-}
-
 async function loadServers(force){
   $('serverGrid').innerHTML = '<div class="skeleton"></div>'.repeat(6);
   $('refreshBtn').disabled = true;
