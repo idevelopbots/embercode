@@ -320,7 +320,7 @@ const CONFIG = {
   REDIRECT_URI: window.location.origin + '/plus.html',
   SUPPORT_SERVER_ID: '1575568745471025392',
   PLUS_ROLE_ID: '1575630956310695976',
-  SCOPES: 'identify guilds'
+  SCOPES: 'identify guilds guilds.members.read'  // Added guilds.members.read
 };
 const PROFILE_API = '/api/update-bot-profile';
 const $ = id => document.getElementById(id);
