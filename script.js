@@ -1,5 +1,5 @@
 (() => {
-  // Command search
+  // Command search (preserved)
   const q = document.getElementById('q');
   if (q) {
     const items = [...document.querySelectorAll('#cmds li')], none = document.getElementById('none');
@@ -11,9 +11,9 @@
     });
   }
 
-  // Cursor birds (5 birds total; runs only on fine pointers and skips reduced motion)
+  // Background wandering birds with mouse obstacle avoidance
   const templateBird = document.getElementById('bird');
-  if (!templateBird || !matchMedia('(any-pointer:fine)').matches) return;
+  if (!templateBird || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   // Create 5 total birds by cloning the original element
   const parent = templateBird.parentNode || document.body;
@@ -25,77 +25,88 @@
     birds.push(clone);
   }
 
-  let tx = innerWidth / 2, ty = innerHeight / 2;
-  let isMoving = false;
-  let stopTimer = null;
-  let raf = 0;
+  // Track mouse position
+  let mouseX = -1000, mouseY = -1000;
+  let isMouseActive = false;
+  let mouseTimeout;
 
-  // Set up initial positions and landing offsets for each bird
-  const birdData = birds.map((el, i) => {
+  addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    isMouseActive = true;
+    clearTimeout(mouseTimeout);
+    // Mouse considered inactive if it stays still or leaves the window
+    mouseTimeout = setTimeout(() => {
+      isMouseActive = false;
+    }, 300);
+  }, { passive: true });
+
+  // Initialize random starting positions and velocities for each bird
+  const birdData = birds.map((el) => {
     const svg = el.firstElementChild;
-    const angle = (i / 5) * Math.PI * 2;
-    const radius = 16; // Landing spread radius around the cursor
     return {
       el,
       svg,
-      x: tx,
-      y: ty,
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      vx: (Math.random() - 0.5) * 2,
+      vy: (Math.random() - 0.5) * 2,
       dir: 1,
-      ease: 0.06 + (i * 0.012), // Varied smoothing for natural flocking
-      offsetX: Math.cos(angle) * radius,
-      offsetY: Math.sin(angle) * radius
+      maxSpeed: 1.5 + Math.random() * 1.5
     };
   });
 
   const tick = () => {
-    let stillMoving = false;
+    const repulsionRadius = 160; // Size of the space the birds avoid around the cursor
 
     birdData.forEach(b => {
-      // When moving, add a slight floating flutter. When stopped, land tightly on offsets.
-      const targetOffsetX = isMoving ? (Math.sin(Date.now() * 0.004 + b.ease * 10) * 12) + b.offsetX * 0.4 : b.offsetX;
-      const targetOffsetY = isMoving ? (Math.cos(Date.now() * 0.004 + b.ease * 10) * 8) + b.offsetY * 0.4 : b.offsetY;
+      // 1. Natural wandering acceleration
+      b.vx += (Math.random() - 0.5) * 0.4;
+      b.vy += (Math.random() - 0.5) * 0.4;
 
-      const targetX = tx + targetOffsetX;
-      const targetY = ty + targetOffsetY;
+      // Clamp speed
+      const speed = Math.hypot(b.vx, b.vy);
+      if (speed > b.maxSpeed) {
+        b.vx = (b.vx / speed) * b.maxSpeed;
+        b.vy = (b.vy / speed) * b.maxSpeed;
+      }
 
-      const dx = targetX - b.x;
-      const dy = targetY - b.y;
+      // 2. Mouse obstacle repulsion (steer away from cursor)
+      if (isMouseActive) {
+        const dx = b.x - mouseX;
+        const dy = b.y - mouseY;
+        const dist = Math.hypot(dx, dy);
 
-      b.x += dx * b.ease;
-      b.y += dy * b.ease;
+        if (dist < repulsionRadius && dist > 0) {
+          // Push harder the closer the bird gets to the cursor
+          const force = (repulsionRadius - dist) / repulsionRadius;
+          b.vx += (dx / dist) * force * 1.5;
+          b.vy += (dy / dist) * force * 1.5;
+        }
+      }
 
-      if (Math.abs(dx) > 0.5) b.dir = dx < 0 ? -1 : 1;
+      // Move bird
+      b.x += b.vx;
+      b.y += b.vy;
+
+      // Screen wrapping (seamlessly loop from edge to edge)
+      if (b.x < -50) b.x = innerWidth + 50;
+      if (b.x > innerWidth + 50) b.x = -50;
+      if (b.y < -50) b.y = innerHeight + 50;
+      if (b.y > innerHeight + 50) b.y = -50;
+
+      // Flip direction and calculate banking tilt based on movement vector
+      if (Math.abs(b.vx) > 0.1) {
+        b.dir = b.vx < 0 ? -1 : 1;
+      }
 
       b.el.style.transform = `translate3d(${b.x}px,${b.y}px,0)`;
-      
-      // Flatten tilt and stop wing banking when landed
-      const tilt = isMoving ? Math.max(-22, Math.min(22, dy * 0.35)) * b.dir : 0;
+      const tilt = Math.max(-25, Math.min(25, b.vy * 2)) * b.dir;
       b.svg.style.transform = `scaleX(${b.dir}) rotate(${tilt}deg)`;
-
-      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-        stillMoving = true;
-      }
     });
 
-    if (stillMoving || isMoving) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      raf = 0;
-    }
+    requestAnimationFrame(tick);
   };
 
-  addEventListener('mousemove', e => {
-    tx = e.clientX + 16;
-    ty = e.clientY - 18;
-    isMoving = true;
-
-    if (!raf) raf = requestAnimationFrame(tick);
-
-    // Detect when cursor stops moving (after 150ms of no mousemove events)
-    clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => {
-      isMoving = false;
-      if (!raf) raf = requestAnimationFrame(tick);
-    }, 150);
-  }, { passive: true });
+  requestAnimationFrame(tick);
 })();
