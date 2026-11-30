@@ -348,12 +348,37 @@ function debounce(fn, ms){let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=
    any other error from our own API is shown instead of silently kicking them out. */
 async function api(url, opts = {}){
   const token = localStorage.getItem('discord_access_token');
-  const res = await fetch(url, {...opts, headers: {...(opts.headers||{}), Authorization: `Bearer ${token}`}});
-  if (res.status === 401) {
-    let expired = !url.startsWith('/');
-    if (!expired) { try { expired = (await res.clone().json()).code === 'session_expired'; } catch {} }
-    if (expired) { logout('Your session expired. Please log in again.'); throw new Error('Session expired'); }
+  
+  // Don't add Authorization header if there's no token (e.g., during initial auth)
+  const headers = {...(opts.headers||{})};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
+  
+  const res = await fetch(url, {...opts, headers});
+  
+  // Only treat 401 as session expired if we actually sent a token
+  if (res.status === 401 && token) {
+    let expired = false;
+    
+    // For Discord API endpoints, any 401 means the token is invalid/expired
+    if (url.startsWith('https://discord.com/api/')) {
+      expired = true;
+    } 
+    // For our own API, check the error code
+    else if (url.startsWith('/')) {
+      try { 
+        const data = await res.clone().json();
+        expired = data.code === 'session_expired' || data.error === 'invalid_token';
+      } catch {}
+    }
+    
+    if (expired) { 
+      logout('Your session expired. Please log in again.'); 
+      throw new Error('Session expired'); 
+    }
+  }
+  
   return res;
 }
 
