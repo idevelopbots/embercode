@@ -1,76 +1,73 @@
-// Shared helpers. The leading underscore keeps Vercel from exposing this file as a route.
-export const SUPPORT_SERVER_ID = '1575568745471025392';
-export const PLUS_ROLE_ID = '1575630956310695976';
-export const INVITE_URL = 'https://discord.gg/Ez2F9jaVTE';
+module.exports = async function handler(req, res) {
+  // Enable CORS
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-const MANAGE_GUILD = 0x20n;
-const ADMIN = 0x8n;
-
-function getToken(req) {
-  return (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-}
-
-/**
- * Verifies the Bearer token belongs to YOUR Discord app and that its user
- * currently holds the Plus role. Sends the error response itself and returns
- * null on failure, so callers just do: const user = await requirePlus(req, res); if (!user) return;
- * On success returns { user, token }.
- */
-export async function requirePlus(req, res) {
-  const token = getToken(req);
-  if (!token) {
-    res.status(401).json({ error: 'Not signed in', code: 'session_expired' });
-    return null;
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
   }
 
-  const o = await fetch('https://discord.com/api/oauth2/@me', {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!o.ok) {
-    res.status(401).json({ error: 'Invalid or expired token', code: 'session_expired' });
-    return null;
-  }
-  const info = await o.json();
-  if (!info.user || info.application?.id !== process.env.CLIENT_ID) {
-    res.status(401).json({ error: 'Invalid token', code: 'session_expired' });
-    return null;
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const m = await fetch(
-    `https://discord.com/api/guilds/${SUPPORT_SERVER_ID}/members/${info.user.id}`,
-    { headers: { Authorization: `Bot ${process.env.BOT_TOKEN}` } }
-  );
-  const member = m.ok ? await m.json() : null;
-  if (!member || !Array.isArray(member.roles) || !member.roles.includes(PLUS_ROLE_ID)) {
-    res.status(403).json({
-      error: `You need the Plus Role in our support server (${INVITE_URL}).`,
-      code: 'plus_required'
+  try {
+    const { code } = req.body;
+
+    if (!code) {
+      console.error('[AUTH] No code provided in request body');
+      return res.status(400).json({ error: 'No code provided' });
+    }
+
+    // 1. CHECK ENVIRONMENT VARIABLES
+    const clientId = process.env.CLIENT_ID;
+    const clientSecret = process.env.CLIENT_SECRET;
+    const redirectUri = process.env.REDIRECT_URI || 'https://cardinal-bot.vercel.app/plus.html';
+
+    console.log('[AUTH] Attempting token exchange...');
+    console.log('[AUTH] Client ID:', clientId ? 'Set' : 'MISSING');
+    console.log('[AUTH] Client Secret:', clientSecret ? 'Set' : 'MISSING');
+    console.log('[AUTH] Redirect URI:', redirectUri);
+
+    if (!clientId || !clientSecret) {
+      console.error('[AUTH] CRITICAL: Missing Environment Variables!');
+      return res.status(500).json({ error: 'Server configuration error: Missing credentials' });
+    }
+
+    // 2. EXCHANGE CODE FOR TOKEN
+    const params = new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'authorization_code',
+      code: code,
+      redirect_uri: redirectUri,
     });
-    return null;
-  }
 
-  return { user: info.user, token };
-}
+    const response = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: params.toString(),
+    });
 
-/**
- * Use in endpoints that act on a specific server (e.g. update-bot-profile).
- * Confirms the signed-in user is owner / Manage Server / Administrator in that guild.
- */
-export async function requireGuildManager(token, guildId, res) {
-  const r = await fetch('https://discord.com/api/users/@me/guilds', {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!r.ok) {
-    res.status(401).json({ error: 'Could not verify your servers', code: 'session_expired' });
-    return false;
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('[AUTH] Discord API Error:', response.status, data);
+      return res.status(response.status).json({
+        error: 'Discord API Error',
+        details: data.error_description || data.error,
+        status: response.status
+      });
+    }
+
+    console.log('[AUTH] Success! Token acquired.');
+    return res.status(200).json(data);
+
+  } catch (error) {
+    console.error('[AUTH] Unhandled Exception:', error);
+    return res.status(500).json({ error: 'Internal Server Error', details: error.message });
   }
-  const guilds = await r.json();
-  const g = guilds.find(x => x.id === String(guildId));
-  const perms = BigInt(g?.permissions || 0);
-  const ok = !!g && (g.owner || (perms & MANAGE_GUILD) === MANAGE_GUILD || (perms & ADMIN) === ADMIN);
-  if (!ok) {
-    res.status(403).json({ error: 'You do not have permission to manage that server.' });
-    return false;
-  }
-  return true;
-}
+};
