@@ -46,6 +46,16 @@ async function authorize(req, guildId) {
   return { ok: true };
 }
 
+// Discord's GET member route needs a real user ID ("@me" is only valid on PATCH), so look up the bot's own ID once.
+let cachedBotId = null;
+async function getBotId() {
+  if (cachedBotId) return cachedBotId;
+  const r = await discord('/users/@me', { headers: botHeaders() });
+  if (!r.ok) return null;
+  cachedBotId = r.data.id;
+  return cachedBotId;
+}
+
 function botHeaders() {
   return { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`, 'Content-Type': 'application/json' };
 }
@@ -91,7 +101,9 @@ module.exports = async (req, res) => {
       const a = await authorize(req, guildId);
       if (a.error) return send(res, ...a.error);
 
-      const m = await discord(`/guilds/${guildId}/members/@me`, { headers: botHeaders() });
+      const botId = await getBotId();
+      if (!botId) return send(res, 502, { error: 'Could not identify the bot. Check DISCORD_BOT_TOKEN.' });
+      const m = await discord(`/guilds/${guildId}/members/${botId}`, { headers: botHeaders() });
       if (!m.ok) return discordError(res, m);
       return send(res, 200, { profile: shapeProfile(guildId, m.data) });
     }
