@@ -427,28 +427,54 @@ async function handleOAuthCallback(code){
   $('authBtn').disabled = true;
   try {
     const r = await fetch('/api/auth', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code})});
-    if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.details || e.error || 'Token exchange failed'); }
+    if (!r.ok) { 
+      const e = await r.json().catch(()=>({})); 
+      throw new Error(e.details || e.error || 'Token exchange failed'); 
+    }
     const t = await r.json();
+    
+    // Store the token
     localStorage.setItem('discord_access_token', t.access_token);
-    const me = await (await api('https://discord.com/api/users/@me')).json();
+    
+    // Get user info using the fresh token directly (not through api() wrapper yet)
+    const meRes = await fetch('https://discord.com/api/users/@me', {
+      headers: { Authorization: `Bearer ${t.access_token}` }
+    });
+    
+    if (!meRes.ok) {
+      throw new Error('Failed to get user information from Discord');
+    }
+    
+    const me = await meRes.json();
     localStorage.setItem('discord_user', JSON.stringify(me));
+    
     history.replaceState({}, '', location.pathname);
+    
+    // Now verify Plus role
     await verifyPlusRole(me);
   } catch (e) {
     history.replaceState({}, '', location.pathname);
-    showAuthError(e.message); $('authBtn').disabled = false;
+    showAuthError(e.message); 
+    $('authBtn').disabled = false;
   }
 }
 
 async function verifyPlusRole(user){
   $('authStatus').textContent = 'Verifying Plus access...';
   try {
-    // First check if user is in the support server
-    const r = await api(`https://discord.com/api/users/@me/guilds/${CONFIG.SUPPORT_SERVER_ID}/member`);
+    const token = localStorage.getItem('discord_access_token');
+    
+    // Check if user is in the support server and has the Plus role
+    const r = await fetch(`https://discord.com/api/users/@me/guilds/${CONFIG.SUPPORT_SERVER_ID}/member`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     
     if (!r.ok) {
       if (r.status === 404) {
         throw new Error('You must be in our support server to access Plus features.');
+      }
+      if (r.status === 401) {
+        throw new Error('Authentication failed. Please try logging in again.');
       }
       throw new Error('Could not verify your membership.');
     }
