@@ -621,32 +621,20 @@ function renderServers(){
   }
 
   list.forEach(g => {
-  list.forEach(g => {
-    // 1. Check if user can manage
-    const userCanManage = canManage(g);
-    
-    // 2. Check if Cardinal (the bot) is in the server. 
-    // NOTE: Your backend /api/guilds needs to return a property indicating this. 
-    // Commonly named 'botInGuild', 'hasBot', or similar. 
-    // If your backend doesn't send this yet, you might need to add it to your Node.js/Express route.
-    // For now, let's assume a property named 'botInGuild' exists. If it doesn't, 
-    // we default to true so we don't break existing functionality, or you can change this logic.
-    const botIsInServer = g.botInGuild !== false; // Adjust this property name based on your API response
-
-    // 3. Determine if the card should be active
-    const isActive = userCanManage && botIsInServer;
+    const manage = canManage(g);
+    const botInServer = g.bot_present === true; 
+    const isActive = manage && botInServer; // Only active if you have perms AND bot is there
     
     const icon = guildIcon(g);
     const count = g.approximate_member_count;
     const members = count > 0 ? `${count.toLocaleString()} members` : '';
 
-    // Create element: Button if active, Div if inactive
+    // Create a button if active, otherwise a div (so it's not clickable)
     const card = document.createElement(isActive ? 'button' : 'div');
     
-    // Classes: manageable if active, no-permission if inactive
+    // Use 'manageable' class for active, 'no-permission' for inactive (which greys it out via CSS)
     card.className = 'card ' + (isActive ? 'manageable' : 'no-permission');
     
-    // Content
     card.innerHTML = `
       <div class="card-header">
         <img src="${escapeHtml(icon)}" class="server-icon" alt="" loading="lazy">
@@ -655,10 +643,10 @@ function renderServers(){
       <div class="card-footer">
         ${isActive
           ? `<span class="badge badge-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>${g.owner ? 'Owner' : 'Can manage'}</span><span class="open-hint">Open</span>`
-          : '<span class="badge badge-muted">' + (userCanManage ? 'Bot not invited' : 'No permission') + '</span>'}
+          : `<span class="badge badge-muted">${!manage ? 'No permission' : 'Cardinal not in server'}</span>`}
       </div>`;
 
-    // Only add click listener if active
+    // Only add the click listener if the server is active
     if (isActive) {
       card.addEventListener('click', () => openServerDashboard(g, icon));
     }
