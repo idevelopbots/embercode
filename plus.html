@@ -328,7 +328,7 @@ const CONFIG = {
   SCOPES: 'identify guilds guilds.members.read guilds.join'
 };
 const PROFILE_API = '/api/update-bot-profile';
-const VERIFY_API = '/api/check-plus';
+const VERIFY_API = '/api/check-plus';   // api/check-plus.js (wraps requirePlus from plus.js)
 const $ = id => document.getElementById(id);
 const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png';
 const MANAGE_GUILD = 0x20n, ADMIN = 0x8n;
@@ -350,7 +350,7 @@ function guildIcon(g){return g.icon ? `https://cdn.discordapp.com/icons/${g.id}/
 function canManage(g){const p = BigInt(g.permissions || 0); return g.owner || (p & MANAGE_GUILD) === MANAGE_GUILD || (p & ADMIN) === ADMIN}
 function debounce(fn, ms){let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
 
-/* Wraps API calls. An expired Discord token, or a revoked Plus role, logs the user out. */
+/* Wraps API calls. An expired Discord token logs the user out; a missing Plus role locks the page. */
 async function api(url, opts = {}){
   const token = localStorage.getItem('discord_access_token');
   const headers = {...(opts.headers||{})};
@@ -373,7 +373,7 @@ async function api(url, opts = {}){
 
   if (res.status === 403 && url.startsWith('/')) {
     const d = await res.clone().json().catch(() => ({}));
-    if (d.code === 'plus_required') { logout('Your Plus access is no longer active.'); throw new Error('Session expired'); }
+    if (d.code === 'plus_required') { lockNoPlus('Your Plus access is no longer active.'); throw new Error('Session expired'); }
   }
 
   return res;
@@ -396,7 +396,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     sessionStorage.removeItem('oauth_state');
     if (!expected || params.get('state') !== expected) {
       history.replaceState({}, '', location.pathname);
-      Gate();
+      showAuthGate();
       showAuthError('Login verification failed. Please try again.');
       return;
     }
@@ -410,8 +410,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-/* The server is the only source of truth: it validates the token and the Plus role on every load.
-   Nothing stored in localStorage can grant access. */
+/* The server is the only source of truth: plus.js (via VERIFY_API) validates the token and the
+   Plus role on every load. Nothing stored in localStorage can grant access. Any error fails closed
+   and shows the locked page. */
 async function checkExistingSession(){
   const token = localStorage.getItem('discord_access_token');
   if (!token) { clearSession(); return showAuthGate(); }
@@ -423,8 +424,10 @@ async function checkExistingSession(){
 
     if (r.status === 401 || r.status === 403) {
       const d = await r.json().catch(() => ({}));
-      clearSession(); showAuthGate();
-      showAuthError(d.error || 'You need the Plus Role to access this dashboard.');
+      clearSession();
+      if (r.status === 403) return lockNoPlus(d.error);   // signed in, but no Plus role
+      showAuthGate();                                      // expired session: they can just log in again
+      showAuthError(d.error || 'Please log in again.');
       return;
     }
     if (!r.ok) throw new Error('verify failed');
@@ -432,7 +435,7 @@ async function checkExistingSession(){
     const d = await r.json().catch(() => ({}));
     let user = d.user;
 
-    // plus.js may not return the user, so fall back to Discord
+    // check-plus may not return the user, so fall back to Discord
     if (!user) {
       const u = await fetch('https://discord.com/api/users/@me', {
         headers: { Authorization: `Bearer ${token}` }
@@ -445,12 +448,37 @@ async function checkExistingSession(){
     showDashboard(user);
     loadServers();
   } catch {
-    clearSession(); showAuthGate();   // fail closed: any error shows the locked page
+    clearSession(); showAuthGate();   // fail closed
   }
 }
 
 function clearSession(){
   ['discord_access_token','discord_user','has_plus_role'].forEach(k => localStorage.removeItem(k));
+}
+
+/* Log out (button, expired session). Clears everything and returns to the locked page. */
+function logout(msg){
+  clearSession();
+  guilds = []; currentGuild = null; profileReady = false;
+  $('serverModal').classList.remove('active');
+  document.body.style.overflow = '';
+  showAuthGate();
+  if (typeof msg === 'string' && msg) showAuthError(msg);
+}
+
+/* Signed in but missing the Plus role: show the locked page and disable the Authenticate button. */
+function lockNoPlus(msg){
+  clearSession();
+  guilds = []; currentGuild = null; profileReady = false;
+  $('serverModal').classList.remove('active');
+  document.body.style.overflow = '';
+  showAuthGate();                      // resets the gate (re-enables the button)
+  showAuthError(msg || 'You need the Plus Role to access this dashboard.');
+  const b = $('authBtn');
+  b.disabled = true;
+  b.title = 'The Plus role is required';
+  $('authStatus').insertAdjacentHTML('beforeend',
+    '<div style="margin-top:.75rem"><a href="#" onclick="location.replace(location.pathname);return false">Got the role? Check again</a></div>');
 }
 
 function handleAuth(){
@@ -480,27 +508,45 @@ async function handleOAuthCallback(code) {
     });
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
-      throw new Error(e.details || e.error || 'Token exchange failed');
+      const err = new Error(e.details || e.error || 'Token exchange failed');
+      err.noPlus = r.status === 403 || e.code === 'plus_required' || /plus role/i.test(err.message);
+      throw err;
     }
     const t = await r.json();
     localStorage.setItem('discord_access_token', t.access_token);
 
     // Try to get user info from auth response first
     let user = t.user;
-    
-    // If not available, try verify-plus endpoint (but don't fail if 404)
+
+    // If not available, ask the Plus check (don't fail if it's unavailable)
     if (!user) {
       try {
-        const v = await fetch('/api/verify-plus', { 
-          headers: { Authorization: `Bearer ${t.access_token}` } 
+        const v = await fetch(VERIFY_API, {
+          headers: { Authorization: `Bearer ${t.access_token}` },
+          cache: 'no-store'
         });
+        if (v.status === 403) {
+          const vd = await v.json().catch(() => ({}));
+          const err = new Error(vd.error || 'You need the Plus Role to access this dashboard.');
+          err.noPlus = true;
+          throw err;
+        }
         if (v.ok) {
           const vd = await v.json();
           user = vd.user;
         }
       } catch (err) {
-        console.warn('verify-plus unavailable, proceeding without it');
+        if (err.noPlus) throw err;
+        console.warn('Plus check unavailable, proceeding without it');
       }
+    }
+
+    // Still no user: ask Discord directly
+    if (!user) {
+      const u = await fetch('https://discord.com/api/users/@me', {
+        headers: { Authorization: `Bearer ${t.access_token}` }
+      });
+      if (u.ok) user = await u.json();
     }
 
     if (user) {
@@ -515,10 +561,12 @@ async function handleOAuthCallback(code) {
   } catch (e) {
     history.replaceState({}, '', location.pathname);
     clearSession();
+    if (e.noPlus) return lockNoPlus(e.message);
     showAuthGate();
     showAuthError(e.message);
   }
 }
+
 async function loadServers(force){
   $('serverGrid').innerHTML = '<div class="skeleton"></div>'.repeat(6);
   $('refreshBtn').disabled = true;
@@ -807,16 +855,7 @@ async function saveBotProfile(){
 /* ---------- UI helpers ---------- */
 function showAuthGate(){
   $('authGate').classList.remove('hidden'); $('dashboardContent').classList.add('hidden');
-  $('authStatus').textContent = ''; $('authBtn').disabled = false;
-}
-function lockNoPlus(msg){
-  showAuthGate();                       // resets the gate (re-enables the button)
-  showAuthError(msg || 'You need the Plus Role to access this dashboard.');
-  const b = $('authBtn');
-  b.disabled = true;
-  b.title = 'Plus is required';
-  $('authStatus').insertAdjacentHTML('beforeend',
-    '<div style="margin-top:.75rem"><a href="" onclick="location.replace(location.pathname);return false">Got the role? Check again</a></div>');
+  $('authStatus').textContent = ''; $('authBtn').disabled = false; $('authBtn').removeAttribute('title');
 }
 function showAuthError(m){
   // Escape the message, then turn the support invite into a clickable link
