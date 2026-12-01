@@ -65,7 +65,7 @@ header h1{background:linear-gradient(90deg,#fff 40%,var(--accent-2));-webkit-bac
 .user-stats span{color:var(--text-muted);font-size:.8rem}
 
 /* Toolbar */
-.toolbar{display:flex;gap:.75rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap}
+.toolbar{display:flex;gap:.75rem;align-items:center;margin-tom:1.5rem;flex-wrap:wrap}
 .search{position:relative;flex:1;min-width:220px}
 .search svg{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--text-muted)}
 .search input{width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:.7rem 1rem .7rem 2.6rem;color:var(--text-main);font-size:.95rem}
@@ -98,9 +98,9 @@ header h1{background:linear-gradient(90deg,#fff 40%,var(--accent-2));-webkit-bac
 /* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
 .modal-overlay.active{opacity:1;pointer-events:all}
-.modal-content{background:var(--modal-bg);border:1px solid var(--border);border-bottom:none;border-radius:24px 24px 0 0;width:100%;max-width:1000px;max-height:92vh;overflow-y:auto;padding:2.5rem;transform:translateY(100%);transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.modal-content{background:var(--modal-bg);border:1px solid var(--border);border-tom:none;border-radius:24px 24px 0 0;width:100%;max-width:1000px;max-height:92vh;overflow-y:auto;padding:2.5rem;transform:translateY(100%);transition:transform .4s cubic-bezier(.16,1,.3,1)}
 .modal-overlay.active .modal-content{transform:none}
-.modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-tom:2rem;padding-tom:1.5rem;border-bottom:1px solid var(--border)}
 .modal-server-info{display:flex;align-items:center;gap:1rem;min-width:0}
 .modal-server-icon{width:64px;height:64px;border-radius:16px;object-fit:cover}
 .modal-server-name{font-size:1.5rem;font-weight:800;margin-bottom:.25rem;overflow-wrap:anywhere}
@@ -832,7 +832,7 @@ async function saveBotProfile(){
     const out = await r.json().catch(() => ({}));
     if (!r.ok) {
       throw new Error(out.error
-        || (r.status === 404 ? 'Save endpoint not found. Deploy api/update-bot-profile.js.'
+        || (r.status === 404 ? 'Save endpoint not found. Check Vercel.'
         : r.status === 413 ? 'Image is too large. Try a smaller one.'
         : `Failed to update profile (${r.status})`));
     }
@@ -840,7 +840,7 @@ async function saveBotProfile(){
       cacheBio(guildId, snap.bio);
       applyProfile(out.profile, snap.bio);
     }
-    toast('Bot profile saved', true);
+    toast('Cardinal's profile saved', true);
   } catch (e) {
     if (e.message !== 'Session expired') {
       toast(e.message);
