@@ -500,36 +500,54 @@ function lockNoPlus(msg){
 }
 
 function handleAuth() {
+  const btn = $('authBtn');
+  const status = $('authStatus');
+  
+  // Prevent double-clicks
+  if (btn.disabled) return;
+  
   try {
-    $('authBtn').disabled = true;
-    $('authStatus').textContent = 'Redirecting to Discord...';
+    btn.disabled = true;
+    status.textContent = 'Redirecting to Discord...';
     
-    const state = generateState();
+    // Generate state parameter for security
+    let state;
+    if (window.crypto && window.crypto.getRandomValues) {
+      const array = new Uint8Array(16);
+      crypto.getRandomValues(array);
+      state = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+    } else {
+      state = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    }
     
-    // Safely attempt to save state, but don't crash if browser blocks storage
+    // Save state safely
     try { 
       sessionStorage.setItem('oauth_state', state); 
     } catch (e) { 
-      console.warn('sessionStorage blocked by browser. Proceeding without state verification.', e); 
+      console.warn('sessionStorage unavailable:', e); 
     }
     
-    const u = new URL('https://discord.com/api/oauth2/authorize');
-    u.searchParams.set('client_id', CONFIG.CLIENT_ID);
-    u.searchParams.set('redirect_uri', CONFIG.REDIRECT_URI);
-    u.searchParams.set('response_type', 'code');
-    u.searchParams.set('scope', CONFIG.SCOPES);
-    u.searchParams.set('state', state);
+    // Build authorization URL
+    const params = new URLSearchParams({
+      client_id: CONFIG.CLIENT_ID,
+      redirect_uri: CONFIG.REDIRECT_URI,
+      response_type: 'code',
+      scope: CONFIG.SCOPES,
+      state: state
+    });
     
-    // This will now print to the console so you can verify it's working
-    console.log('Attempting redirect to:', u.toString());
+    const authUrl = `https://discord.com/api/oauth2/authorize?${params.toString()}`;
     
-    location.href = u.toString();
+    // Log for debugging
+    console.log('Redirecting to:', authUrl);
+    
+    // Perform redirect SYNCHRONOUSLY to preserve user gesture
+    window.location.href = authUrl;
     
   } catch (error) {
     console.error('Auth redirect failed:', error);
-    // Re-enable the button so the user isn't permanently stuck
-    $('authBtn').disabled = false;
-    showAuthError('Redirect failed. Check console (F12). Are you testing on HTTP instead of HTTPS/localhost?');
+    btn.disabled = false;
+    status.innerHTML = `<span style="color:#fda4af">Redirect failed: ${escapeHtml(error.message)}. Check console (F12).</span>`;
   }
 }
 
