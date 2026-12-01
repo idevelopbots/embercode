@@ -83,52 +83,25 @@ export default async function handler(req, res) {
       });
     }
 
-    const MANAGE = 0x20n;
-    const ADMIN = 0x8n;
-
-    const manageable = (guild) => {
-      const perms = BigInt(guild.permissions || 0);
-
-      return (
-        guild.owner ||
-        (perms & MANAGE) === MANAGE ||
-        (perms & ADMIN) === ADMIN
-      );
-    };
-
-  list.forEach(g => {
-    const manage = canManage(g);
-    const botInServer = g.bot_present === true; 
-    const isActive = manage && botInServer; // Only active if you have perms AND bot is there
-    
-    const icon = guildIcon(g);
-    const count = g.approximate_member_count;
-    const members = count > 0 ? `${count.toLocaleString()} members` : '';
-
-    // Create a button if active, otherwise a div (so it's not clickable)
-    const card = document.createElement(isActive ? 'button' : 'div');
-    
-    // Use 'manageable' class for active, 'no-permission' for inactive (which greys it out via CSS)
-    card.className = 'card ' + (isActive ? 'manageable' : 'no-permission');
-    
-    card.innerHTML = `
-      <div class="card-header">
-        <img src="${escapeHtml(icon)}" class="server-icon" alt="" loading="lazy">
-        <div><div class="card-title">${escapeHtml(g.name)}</div><div class="card-members">${members}</div></div>
-      </div>
-      <div class="card-footer">
-        ${isActive
-          ? `<span class="badge badge-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>${g.owner ? 'Owner' : 'Can manage'}</span><span class="open-hint">Open</span>`
-          : `<span class="badge badge-muted">${!manage ? 'No permission' : 'Cardinal isn't in this server'}</span>`}
-      </div>`;
-
-    // Only add the click listener if the server is active
-    if (isActive) {
-      card.addEventListener('click', () => openServerDashboard(g, icon));
-    }
-    
-    grid.appendChild(card);
-  });
+    // Enrich ALL guilds with bot presence data for the frontend
+    const enriched = await mapLimit(
+      guilds,
+      5,
+      async (guild) => {
+        const counts = await botCounts(guild.id);
+        
+        return counts
+          ? {
+              ...guild,
+              ...counts,
+              bot_present: true,
+            }
+          : {
+              ...guild,
+              bot_present: false,
+            };
+      }
+    );
 
     return res.status(200).json(enriched);
   } catch (error) {
