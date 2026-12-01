@@ -4,7 +4,7 @@ export default async function handler(req, res) {
 
     if (!code) {
       return res.status(400).json({
-        error: 'Missing authorization code',
+        error: 'Missing authorization code'
       });
     }
 
@@ -30,13 +30,12 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-if (!response.ok) {
-  return res.status(response.status).json({
-    error: 'Discord API Error',
-    discordResponse: data,
-    status: response.status
-  });
-}
+      return res.status(response.status).json({
+        error: 'Discord API Error',
+        discordResponse: data,
+        status: response.status
+      });
+    }
 
     const userResponse = await fetch(
       'https://discord.com/api/users/@me',
