@@ -683,7 +683,7 @@ function refreshForm(){
 
 function updatePreview(){
   const n = $('botNickname').value.trim(), b = $('botBio').value.trim();
-  $('pvName').textContent = n || 'Plus Bot';
+  $('pvName').textContent = n || 'Cardinal';
   const bio = $('pvBio');
   bio.textContent = b || 'No bio yet';
   bio.classList.toggle('placeholder', !b);
