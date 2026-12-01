@@ -345,9 +345,8 @@ function toast(msg, ok){
   $('toasts').appendChild(el); setTimeout(() => el.remove(), ok ? 3500 : 6000);
 }
 function generateState() {
-  // Fallback for non-secure contexts (HTTP) where crypto is unavailable
+  // Fallback for HTTP environments where crypto is blocked
   if (!window.crypto || !window.crypto.getRandomValues) {
-    console.warn("Crypto API unavailable (likely HTTP). Using fallback state generator.");
     return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   }
   const a = new Uint8Array(16);
@@ -497,11 +496,11 @@ function handleAuth() {
     
     const state = generateState();
     
-    // Safely attempt to save state, but don't crash if storage is blocked
-    try {
-      sessionStorage.setItem('oauth_state', state);
-    } catch (e) {
-      console.warn("sessionStorage blocked by browser. Proceeding without state verification.", e);
+    // Safely attempt to save state, but don't crash if browser blocks storage
+    try { 
+      sessionStorage.setItem('oauth_state', state); 
+    } catch (e) { 
+      console.warn('sessionStorage blocked by browser. Proceeding without state verification.', e); 
     }
     
     const u = new URL('https://discord.com/api/oauth2/authorize');
@@ -511,17 +510,16 @@ function handleAuth() {
     u.searchParams.set('scope', CONFIG.SCOPES);
     u.searchParams.set('state', state);
     
-    // Log the URL so you can verify it in the console
-    console.log("Attempting redirect to:", u.toString());
+    // This will now print to the console so you can verify it's working
+    console.log('Attempting redirect to:', u.toString());
     
-    // Execute the redirect
     location.href = u.toString();
     
   } catch (error) {
-    console.error("Auth redirect failed:", error);
+    console.error('Auth redirect failed:', error);
     // Re-enable the button so the user isn't permanently stuck
     $('authBtn').disabled = false;
-    showAuthError("Redirect failed. Check the browser console (F12) for details. (Are you testing on HTTP instead of HTTPS/localhost?)");
+    showAuthError('Redirect failed. Check console (F12). Are you testing on HTTP instead of HTTPS/localhost?');
   }
 }
 
