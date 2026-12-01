@@ -328,6 +328,7 @@ const CONFIG = {
   SCOPES: 'identify guilds guilds.members.read guilds.join'
 };
 const PROFILE_API = '/api/update-bot-profile';
+const VERIFY_API = '/api/plus';
 const $ = id => document.getElementById(id);
 const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png';
 const MANAGE_GUILD = 0x20n, ADMIN = 0x8n;
@@ -415,20 +416,36 @@ async function checkExistingSession(){
   const token = localStorage.getItem('discord_access_token');
   if (!token) { clearSession(); return showAuthGate(); }
   try {
-    const r = await fetch('/api/verify-plus', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-    if (r.status === 403) {
+    const r = await fetch(VERIFY_API, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    });
+
+    if (r.status === 401 || r.status === 403) {
       const d = await r.json().catch(() => ({}));
       clearSession(); showAuthGate();
       showAuthError(d.error || 'You need the Plus Role to access this dashboard.');
       return;
     }
     if (!r.ok) throw new Error('verify failed');
-    const { user } = await r.json();
+
+    const d = await r.json().catch(() => ({}));
+    let user = d.user;
+
+    // plus.js may not return the user, so fall back to Discord
+    if (!user) {
+      const u = await fetch('https://discord.com/api/users/@me', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!u.ok) throw new Error('user fetch failed');
+      user = await u.json();
+    }
+
     localStorage.setItem('discord_user', JSON.stringify(user));
     showDashboard(user);
     loadServers();
   } catch {
-    clearSession(); showAuthGate();
+    clearSession(); showAuthGate();   // fail closed: any error shows the locked page
   }
 }
 
