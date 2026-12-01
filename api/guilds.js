@@ -100,12 +100,9 @@ export default async function handler(req, res) {
       guilds,
       5,
       async (guild) => {
-        if (!manageable(guild)) {
-          return guild;
-        }
-
+        // Check bot presence for ALL guilds, not just manageable ones
         const counts = await botCounts(guild.id);
-
+        
         return counts
           ? {
               ...guild,
