@@ -14,6 +14,7 @@ function getToken(req) {
 }
 
 async function requirePlus(req, res) {
+async function requirePlus(req, res) {
   const token = getToken(req);
 
   if (!token) {
@@ -23,6 +24,16 @@ async function requirePlus(req, res) {
     });
     return null;
   }
+
+  const oauthResponse = await fetch(
+    'https://discord.com/api/oauth2/@me',
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
   if (!oauthResponse.ok) {
     res.status(401).json({
       error: 'Invalid or expired token',
@@ -32,14 +43,6 @@ async function requirePlus(req, res) {
   }
 
   const info = await oauthResponse.json();
-
-  if (!info.user || info.application?.id !== process.env.CLIENT_ID) {
-    res.status(401).json({
-      error: 'Invalid token',
-      code: 'session_expired'
-    });
-    return null;
-  }
 
   const memberResponse = await fetch(
     `https://discord.com/api/guilds/${SUPPORT_SERVER_ID}/members/${info.user.id}`,
