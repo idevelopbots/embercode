@@ -468,17 +468,33 @@ async function handleOAuthCallback(code) {
     const t = await r.json();
     localStorage.setItem('discord_access_token', t.access_token);
 
-    // ✅ Skip /api/verify-plus, use user data directly from auth response
-    if (t.user) {
-      localStorage.setItem('discord_user', JSON.stringify(t.user));
-      showDashboard(t.user);
-      loadServers();
-    } else {
-      // Fallback: try verify-plus anyway
-      await checkExistingSession();
+    // Try to get user info from auth response first
+    let user = t.user;
+    
+    // If not available, try verify-plus endpoint (but don't fail if 404)
+    if (!user) {
+      try {
+        const v = await fetch('/api/verify-plus', { 
+          headers: { Authorization: `Bearer ${t.access_token}` } 
+        });
+        if (v.ok) {
+          const vd = await v.json();
+          user = vd.user;
+        }
+      } catch (err) {
+        console.warn('verify-plus unavailable, proceeding without it');
+      }
     }
 
-    history.replaceState({}, '', location.pathname);
+    if (user) {
+      localStorage.setItem('discord_user', JSON.stringify(user));
+      history.replaceState({}, '', location.pathname);
+      showDashboard(user);
+      loadServers();
+    } else {
+      throw new Error('Could not retrieve user information');
+    }
+
   } catch (e) {
     history.replaceState({}, '', location.pathname);
     clearSession();
