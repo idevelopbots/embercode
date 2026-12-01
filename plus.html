@@ -645,16 +645,13 @@ function renderServers(){
   list.forEach(g => {
     const manage = canManage(g);
     const botInServer = g.bot_present === true; 
-    const isActive = manage && botInServer; // Only active if you have perms AND bot is there
+    const isActive = manage && botInServer;
     
     const icon = guildIcon(g);
     const count = g.approximate_member_count;
     const members = count > 0 ? `${count.toLocaleString()} members` : '';
 
-    // Create a button if active, otherwise a div (so it's not clickable)
     const card = document.createElement(isActive ? 'button' : 'div');
-    
-    // Use 'manageable' class for active, 'no-permission' for inactive (which greys it out via CSS)
     card.className = 'card ' + (isActive ? 'manageable' : 'no-permission');
     
     card.innerHTML = `
@@ -668,13 +665,12 @@ function renderServers(){
           : `<span class="badge badge-muted">${!manage ? 'No permission' : 'Cardinal not in server'}</span>`}
       </div>`;
 
-    // Only add the click listener if the server is active
     if (isActive) {
       card.addEventListener('click', () => openServerDashboard(g, icon));
     }
     
     grid.appendChild(card);
-  });
+  }); // ← closes forEach
 }
 
 $('searchInput').addEventListener('input', debounce(e => { query = e.target.value.trim(); renderServers(); }, 120));
