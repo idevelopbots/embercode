@@ -344,7 +344,16 @@ function toast(msg, ok){
   el.className = 'toast' + (ok ? ' ok' : ''); el.textContent = msg;
   $('toasts').appendChild(el); setTimeout(() => el.remove(), ok ? 3500 : 6000);
 }
-function generateState(){const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
+function generateState() {
+  // Fallback for non-secure contexts (HTTP) where crypto is unavailable
+  if (!window.crypto || !window.crypto.getRandomValues) {
+    console.warn("Crypto API unavailable (likely HTTP). Using fallback state generator.");
+    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+  }
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
 function defaultIcon(id){return `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(id) >> 22n) % 6n)}.png`}
 function guildIcon(g){return g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : defaultIcon(g.id)}
 function canManage(g){const p = BigInt(g.permissions || 0); return g.owner || (p & MANAGE_GUILD) === MANAGE_GUILD || (p & ADMIN) === ADMIN}
@@ -481,18 +490,39 @@ function lockNoPlus(msg){
     '<div style="margin-top:.75rem"><a href="#" onclick="location.replace(location.pathname);return false">Got the role? Check again</a></div>');
 }
 
-function handleAuth(){
-  $('authBtn').disabled = true;
-  $('authStatus').textContent = 'Redirecting to Discord...';
-  const state = generateState();
-  sessionStorage.setItem('oauth_state', state);
-  const u = new URL('https://discord.com/api/oauth2/authorize');
-  u.searchParams.set('client_id', CONFIG.CLIENT_ID);
-  u.searchParams.set('redirect_uri', CONFIG.REDIRECT_URI);
-  u.searchParams.set('response_type', 'code');
-  u.searchParams.set('scope', CONFIG.SCOPES);
-  u.searchParams.set('state', state);
-  location.href = u.toString();
+function handleAuth() {
+  try {
+    $('authBtn').disabled = true;
+    $('authStatus').textContent = 'Redirecting to Discord...';
+    
+    const state = generateState();
+    
+    // Safely attempt to save state, but don't crash if storage is blocked
+    try {
+      sessionStorage.setItem('oauth_state', state);
+    } catch (e) {
+      console.warn("sessionStorage blocked by browser. Proceeding without state verification.", e);
+    }
+    
+    const u = new URL('https://discord.com/api/oauth2/authorize');
+    u.searchParams.set('client_id', CONFIG.CLIENT_ID);
+    u.searchParams.set('redirect_uri', CONFIG.REDIRECT_URI);
+    u.searchParams.set('response_type', 'code');
+    u.searchParams.set('scope', CONFIG.SCOPES);
+    u.searchParams.set('state', state);
+    
+    // Log the URL so you can verify it in the console
+    console.log("Attempting redirect to:", u.toString());
+    
+    // Execute the redirect
+    location.href = u.toString();
+    
+  } catch (error) {
+    console.error("Auth redirect failed:", error);
+    // Re-enable the button so the user isn't permanently stuck
+    $('authBtn').disabled = false;
+    showAuthError("Redirect failed. Check the browser console (F12) for details. (Are you testing on HTTP instead of HTTPS/localhost?)");
+  }
 }
 
 /* The backend exchanges the code, adds the user to the support server (guilds.join),
