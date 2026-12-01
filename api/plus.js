@@ -126,7 +126,7 @@ async function requireGuildManager(token, guildId, res) {
   return true;
 }
 
-module.exports = {
+export {
   requirePlus,
   requireGuildManager,
   SUPPORT_SERVER_ID,
