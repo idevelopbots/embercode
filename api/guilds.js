@@ -1,3 +1,13 @@
+module.exports = async function handler(req, res) {
+  try {
+    throw new Error('TEST ERROR');
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message,
+      stack: error.stack
+    });
+  }
+};
 const { requirePlus } = require('./plus.js');
 
 const API = 'https://discord.com/api';
