@@ -20,17 +20,17 @@ async function mapLimit(items, limit, fn) {
 
 async function botCounts(guildId) {
   try {
-    if (!process.env.DISCORD_BOT_TOKEN) {
-      console.error('DISCORD_BOT_TOKEN is not set');
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) {
+      console.error('FATAL: DISCORD_BOT_TOKEN is not configured');
       return null;
     }
 
-    // Using string concatenation (+) instead of backticks to prevent SyntaxError
     const url = API + '/guilds/' + guildId + '?with_counts=true';
-    
+
     const response = await fetch(url, {
       headers: {
-        Authorization: 'Bot ' + process.env.DISCORD_BOT_TOKEN,
+        Authorization: 'Bot ' + token,
       },
     });
 
@@ -83,13 +83,12 @@ export default async function handler(req, res) {
       });
     }
 
-    // Enrich ALL guilds with bot presence data
     const enriched = await mapLimit(guilds, 5, async (guild) => {
       const counts = await botCounts(guild.id);
 
       return counts
-        ? { ...guild, ...counts, bot_present: true }
-        : { ...guild, bot_present: false };
+        ? Object.assign({}, guild, counts, { bot_present: true })
+        : Object.assign({}, guild, { bot_present: false });
     });
 
     return res.status(200).json(enriched);
