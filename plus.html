@@ -452,7 +452,7 @@ function handleAuth(){
 
 /* The backend exchanges the code, adds the user to the support server (guilds.join),
    and only returns a token if they hold the Plus role. */
-async function handleOAuthCallback(code){
+async function handleOAuthCallback(code) {
   $('authStatus').textContent = 'Signing you in...';
   $('authBtn').disabled = true;
   try {
@@ -463,12 +463,22 @@ async function handleOAuthCallback(code){
     });
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
-      throw new Error(e.error === 'Discord API Error' ? (e.details || e.error) : (e.error || e.details || 'Token exchange failed'));
+      throw new Error(e.details || e.error || 'Token exchange failed');
     }
     const t = await r.json();
     localStorage.setItem('discord_access_token', t.access_token);
+
+    // ✅ Skip /api/verify-plus, use user data directly from auth response
+    if (t.user) {
+      localStorage.setItem('discord_user', JSON.stringify(t.user));
+      showDashboard(t.user);
+      loadServers();
+    } else {
+      // Fallback: try verify-plus anyway
+      await checkExistingSession();
+    }
+
     history.replaceState({}, '', location.pathname);
-    await checkExistingSession();
   } catch (e) {
     history.replaceState({}, '', location.pathname);
     clearSession();
@@ -476,14 +486,6 @@ async function handleOAuthCallback(code){
     showAuthError(e.message);
   }
 }
-
-function logout(msg){
-  clearSession();
-  closeModalDirect(true);
-  showAuthGate();
-  if (msg) showAuthError(msg);
-}
-
 async function loadServers(force){
   $('serverGrid').innerHTML = '<div class="skeleton"></div>'.repeat(6);
   $('refreshBtn').disabled = true;
