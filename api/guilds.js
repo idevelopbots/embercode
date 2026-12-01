@@ -63,6 +63,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   try {
+    console.log('guilds.js loaded');
     const auth = await requirePlus(req, res);
 
     if (!auth) return;
