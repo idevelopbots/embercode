@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   try {
-    const code = req.body?.code;
+  const code = req.body?.code;
 
 if (!code) {
   return res.status(400).json({
