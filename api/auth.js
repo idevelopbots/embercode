@@ -47,13 +47,13 @@ if (!code) {
     }
 
     const userResponse = await fetch(
-      'https://discord.com/api/oauth2/@me',
-      {
-        headers: {
-          Authorization: `Bearer ${data.access_token}`,
-        },
-      }
-    );
+  'https://discord.com/api/users/@me',
+  {
+    headers: {
+      Authorization: `Bearer ${data.access_token}`,
+    },
+  }
+);
 
     let userInfo = null;
 
