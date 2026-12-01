@@ -868,7 +868,7 @@ async function saveBotProfile(){
       cacheBio(guildId, snap.bio);
       applyProfile(out.profile, snap.bio);
     }
-    toast('Cardinal's profile saved', true);
+    toast("Cardinal's profile saved", true);
   } catch (e) {
     if (e.message !== 'Session expired') {
       toast(e.message);
