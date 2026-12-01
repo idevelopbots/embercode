@@ -396,7 +396,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     sessionStorage.removeItem('oauth_state');
     if (!expected || params.get('state') !== expected) {
       history.replaceState({}, '', location.pathname);
-      showAuthGate();
+      Gate();
       showAuthError('Login verification failed. Please try again.');
       return;
     }
@@ -808,6 +808,15 @@ async function saveBotProfile(){
 function showAuthGate(){
   $('authGate').classList.remove('hidden'); $('dashboardContent').classList.add('hidden');
   $('authStatus').textContent = ''; $('authBtn').disabled = false;
+}
+function lockNoPlus(msg){
+  showAuthGate();                       // resets the gate (re-enables the button)
+  showAuthError(msg || 'You need the Plus Role to access this dashboard.');
+  const b = $('authBtn');
+  b.disabled = true;
+  b.title = 'Plus is required';
+  $('authStatus').insertAdjacentHTML('beforeend',
+    '<div style="margin-top:.75rem"><a href="" onclick="location.replace(location.pathname);return false">Got the role? Check again</a></div>');
 }
 function showAuthError(m){
   // Escape the message, then turn the support invite into a clickable link
