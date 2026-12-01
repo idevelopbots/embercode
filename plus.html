@@ -682,6 +682,7 @@ function renderServers(){
     
     grid.appendChild(card);
   });
+}
 
 $('searchInput').addEventListener('input', debounce(e => { query = e.target.value.trim(); renderServers(); }, 120));
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
