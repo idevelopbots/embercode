@@ -14,7 +14,6 @@ function getToken(req) {
 }
 
 async function requirePlus(req, res) {
-async function requirePlus(req, res) {
   const token = getToken(req);
 
   if (!token) {
@@ -25,14 +24,9 @@ async function requirePlus(req, res) {
     return null;
   }
 
-  const oauthResponse = await fetch(
-    'https://discord.com/api/oauth2/@me',
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    }
-  );
+  const oauthResponse = await fetch('https://discord.com/api/oauth2/@me', {
+    headers: { Authorization: `Bearer ${token}` }
+  });
 
   if (!oauthResponse.ok) {
     res.status(401).json({
@@ -44,18 +38,20 @@ async function requirePlus(req, res) {
 
   const info = await oauthResponse.json();
 
+  if (!info.user || info.application?.id !== process.env.CLIENT_ID) {
+    res.status(401).json({
+      error: 'Invalid token',
+      code: 'session_expired'
+    });
+    return null;
+  }
+
   const memberResponse = await fetch(
     `https://discord.com/api/guilds/${SUPPORT_SERVER_ID}/members/${info.user.id}`,
-    {
-      headers: {
-        Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`
-      }
-    }
+    { headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}` } }
   );
 
-  const member = memberResponse.ok
-    ? await memberResponse.json()
-    : null;
+  const member = memberResponse.ok ? await memberResponse.json() : null;
 
   if (
     !member ||
@@ -69,21 +65,13 @@ async function requirePlus(req, res) {
     return null;
   }
 
-  return {
-    user: info.user,
-    token
-  };
+  return { user: info.user, token };
 }
 
 async function requireGuildManager(token, guildId, res) {
-  const response = await fetch(
-    'https://discord.com/api/users/@me/guilds',
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    }
-  );
+  const response = await fetch('https://discord.com/api/users/@me/guilds', {
+    headers: { Authorization: `Bearer ${token}` }
+  });
 
   if (!response.ok) {
     res.status(401).json({
@@ -94,20 +82,14 @@ async function requireGuildManager(token, guildId, res) {
   }
 
   const guilds = await response.json();
-
-  const guild = guilds.find(
-    g => g.id === String(guildId)
-  );
-
+  const guild = guilds.find(g => g.id === String(guildId));
   const permissions = BigInt(guild?.permissions || 0);
 
   const hasPermission =
     !!guild &&
-    (
-      guild.owner ||
+    (guild.owner ||
       (permissions & MANAGE_GUILD) === MANAGE_GUILD ||
-      (permissions & ADMIN) === ADMIN
-    );
+      (permissions & ADMIN) === ADMIN);
 
   if (!hasPermission) {
     res.status(403).json({
