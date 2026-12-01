@@ -20,20 +20,19 @@ async function mapLimit(items, limit, fn) {
 
 async function botCounts(guildId) {
   try {
-    // Safety check for missing token to prevent cryptic 500 errors
     if (!process.env.DISCORD_BOT_TOKEN) {
-      console.error('DISCORD_BOT_TOKEN is not set in environment variables');
+      console.error('DISCORD_BOT_TOKEN is not set');
       return null;
     }
 
-    const response = await fetch(
-      `${API}/guilds/${guildId}?with_counts=true`,
-      {
-        headers: {
-          Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
-        },
-      }
-    );
+    // Using string concatenation (+) instead of backticks to prevent SyntaxError
+    const url = API + '/guilds/' + guildId + '?with_counts=true';
+    
+    const response = await fetch(url, {
+      headers: {
+        Authorization: 'Bot ' + process.env.DISCORD_BOT_TOKEN,
+      },
+    });
 
     if (!response.ok) {
       return null;
@@ -46,7 +45,7 @@ async function botCounts(guildId) {
       approximate_presence_count: guild.approximate_presence_count ?? null,
     };
   } catch (err) {
-    console.error(`Failed to fetch counts for guild ${guildId}:`, err.message);
+    console.error('Failed to fetch counts for guild ' + guildId + ':', err.message);
     return null;
   }
 }
@@ -61,9 +60,9 @@ export default async function handler(req, res) {
       return;
     }
 
-    const response = await fetch(`${API}/users/@me/guilds`, {
+    const response = await fetch(API + '/users/@me/guilds', {
       headers: {
-        Authorization: `Bearer ${auth.token}`,
+        Authorization: 'Bearer ' + auth.token,
       },
     });
 
