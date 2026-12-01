@@ -100,7 +100,7 @@ export default async function handler(req, res) {
       guilds,
       5,
       async (guild) => {
-        // Check bot presence for ALL guilds, not just manageable ones
+        // Check bot presence for ALL guilds so the frontend can grey them out
         const counts = await botCounts(guild.id);
         
         return counts
