@@ -20,6 +20,12 @@ async function mapLimit(items, limit, fn) {
 
 async function botCounts(guildId) {
   try {
+    // Safety check for missing token to prevent cryptic 500 errors
+    if (!process.env.DISCORD_BOT_TOKEN) {
+      console.error('DISCORD_BOT_TOKEN is not set in environment variables');
+      return null;
+    }
+
     const response = await fetch(
       `${API}/guilds/${guildId}?with_counts=true`,
       {
@@ -36,12 +42,11 @@ async function botCounts(guildId) {
     const guild = await response.json();
 
     return {
-      approximate_member_count:
-        guild.approximate_member_count ?? null,
-      approximate_presence_count:
-        guild.approximate_presence_count ?? null,
+      approximate_member_count: guild.approximate_member_count ?? null,
+      approximate_presence_count: guild.approximate_presence_count ?? null,
     };
-  } catch {
+  } catch (err) {
+    console.error(`Failed to fetch counts for guild ${guildId}:`, err.message);
     return null;
   }
 }
@@ -56,18 +61,14 @@ export default async function handler(req, res) {
       return;
     }
 
-    const response = await fetch(
-      `${API}/users/@me/guilds`,
-      {
-        headers: {
-          Authorization: `Bearer ${auth.token}`,
-        },
-      }
-    );
+    const response = await fetch(`${API}/users/@me/guilds`, {
+      headers: {
+        Authorization: `Bearer ${auth.token}`,
+      },
+    });
 
     if (!response.ok) {
       const errorText = await response.text();
-
       return res.status(response.status).json({
         error: 'Failed to fetch guilds',
         details: errorText,
@@ -83,25 +84,14 @@ export default async function handler(req, res) {
       });
     }
 
-    // Enrich ALL guilds with bot presence data for the frontend
-    const enriched = await mapLimit(
-      guilds,
-      5,
-      async (guild) => {
-        const counts = await botCounts(guild.id);
-        
-        return counts
-          ? {
-              ...guild,
-              ...counts,
-              bot_present: true,
-            }
-          : {
-              ...guild,
-              bot_present: false,
-            };
-      }
-    );
+    // Enrich ALL guilds with bot presence data
+    const enriched = await mapLimit(guilds, 5, async (guild) => {
+      const counts = await botCounts(guild.id);
+
+      return counts
+        ? { ...guild, ...counts, bot_present: true }
+        : { ...guild, bot_present: false };
+    });
 
     return res.status(200).json(enriched);
   } catch (error) {
@@ -110,7 +100,6 @@ export default async function handler(req, res) {
     return res.status(500).json({
       error: 'Internal Server Error',
       details: error.message,
-      stack: error.stack,
     });
   }
 }
