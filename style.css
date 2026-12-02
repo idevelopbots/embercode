@@ -139,37 +139,99 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 #m-v:checked~#classic{display:none}
 #m-c:checked~.modes label[for=m-c],#m-v:checked~.modes label[for=m-v]{background:var(--r);color:#fff}
 #m-c:focus-visible~.modes label[for=m-c],#m-v:focus-visible~.modes label[for=m-v]{outline:2px solid var(--r3);outline-offset:2px}
-.hero-content {
+/* Hero Layout - Split View */
+.hero {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 3rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4rem;
+  padding-top: 100px; /* Adjusted for nav */
 }
 
-.countdown-box {
-  min-width: 220px;
-  padding: 1.5rem;
-  border-radius: 20px;
-  background: rgba(244, 63, 94, 0.15);
-  border: 1px solid rgba(244, 63, 94, 0.3);
-  text-align: center;
-  backdrop-filter: blur(8px);
-}
-
-#countdown {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #F43F5E;
-  line-height: 1.2;
-}
-
-.countdown-box span {
-  display: block;
-  margin-top: 0.5rem;
-  color: #ccc;
-}
-
-.hero-text {
+/* Right Side Content */
+.hero-content {
+  flex: 1;
   max-width: 600px;
+  z-index: 2;
+}
+
+/* Left Side Countdown Wrapper */
+.countdown-wrapper {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end; /* Pushes box towards center/right */
+  max-width: 450px;
+}
+
+/* The Glassmorphism Box */
+.countdown-box {
+  background: rgba(244, 63, 94, 0.05); /* Very subtle red tint */
+  border: 1px solid rgba(244, 63, 94, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 24px;
+  padding: 2.5rem;
+  text-align: center;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.countdown-box:hover {
+  transform: translateY(-5px);
+  border-color: rgba(244, 63, 94, 0.4);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+/* The Numbers */
+#countdown {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: #fff; /* White looks cleaner on dark bg */
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  letter-spacing: -1px;
+  text-shadow: 0 0 20px rgba(244, 63, 94, 0.3);
+}
+
+/* Highlight the 'd' and 'h' slightly if desired, or keep uniform */
+#countdown span {
+  color: var(--r); 
+  font-size: 2rem;
+}
+
+/* Label Text */
+.countdown-label {
+  display: block;
+  color: var(--mu);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 900px) {
+  .hero {
+    flex-direction: column-reverse; /* Puts text on top, countdown below on mobile */
+    text-align: center;
+    gap: 2rem;
+    padding-top: 120px;
+  }
+  
+  .countdown-wrapper {
+    justify-content: center;
+    width: 100%;
+    max-width: 350px;
+  }
+  
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .actions {
+    justify-content: center;
+  }
 }
