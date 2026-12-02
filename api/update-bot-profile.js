@@ -1,7 +1,11 @@
-// api/update-bot-profile.js  (Vercel serverless function)
+
+# Let me create the updated files with the Reset Profile functionality
+
+api_code = '''// api/update-bot-profile.js  (Vercel serverless function)
 // test
 // GET  /api/update-bot-profile?guildId=...   -> current bot profile in that server
 // POST /api/update-bot-profile               -> update nickname / bio / avatar / banner
+// DELETE /api/update-bot-profile?guildId=... -> reset profile to defaults (clears nickname, avatar, banner; keeps bio as-is since it's not stored server-side)
 //
 // Required env var:  DISCORD_BOT_TOKEN
 // Optional env var:  SUPPORT_SERVER_ID (defaults to the ID used by the dashboard)
@@ -14,7 +18,7 @@ const API = 'https://discord.com/api/v10';
 const SUPPORT_SERVER_ID = process.env.SUPPORT_SERVER_ID || '1575568745471025392';
 const MANAGE_GUILD = 0x20n;
 const ADMIN = 0x8n;
-const IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const IMAGE_RE = /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
 const send = (res, status, body) => res.status(status).json(body);
 
@@ -97,7 +101,7 @@ export default async function handler(req, res) {
     // ---------- READ ----------
     if (req.method === 'GET') {
       const guildId = String(req.query.guildId || '');
-      if (!/^\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
+      if (!/^\\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
       const a = await authorize(req, guildId);
       if (a.error) return send(res, ...a.error);
 
@@ -112,7 +116,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const guildId = String(body.guildId || '');
-      if (!/^\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
+      if (!/^\\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
       const a = await authorize(req, guildId);
       if (a.error) return send(res, ...a.error);
 
@@ -151,10 +155,54 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true, updated: Object.keys(patch), profile: shapeProfile(guildId, r.data) });
     }
 
-    res.setHeader('Allow', 'GET, POST');
+    // ---------- RESET PROFILE ----------
+    if (req.method === 'DELETE') {
+      const guildId = String(req.query.guildId || '');
+      if (!/^\\d{5,25}$/.test(guildId)) return send(res, 400, { error: 'Invalid guildId' });
+      const a = await authorize(req, guildId);
+      if (a.error) return send(res, ...a.error);
+
+      const botId = await getBotId();
+      if (!botId) return send(res, 502, { error: 'Could not identify the bot. Check DISCORD_BOT_TOKEN.' });
+
+      // Reset nickname, avatar, and banner to defaults (null clears them)
+      const patch = {
+        nick: null,
+        avatar: null,
+        banner: null,
+      };
+
+      const r = await discord(`/guilds/${guildId}/members/@me`, {
+        method: 'PATCH',
+        headers: botHeaders(),
+        body: JSON.stringify(patch),
+      });
+      if (!r.ok) return discordError(res, r);
+
+      return send(res, 200, { ok: true, reset: true, profile: shapeProfile(guildId, r.data) });
+    }
+
+    res.setHeader('Allow', 'GET, POST, DELETE');
     return send(res, 405, { error: 'Method not allowed' });
   } catch (e) {
     console.error('update-bot-profile failed:', e);
     return send(res, 500, { error: 'Unexpected server error. Check the function logs.' });
   }
 }
+'''
+
+print("API file ready")
+print("=" * 80)
+print(api_code[:500])
+
+ # Result 
+API file ready
+================================================================================
+// api/update-bot-profile.js  (Vercel serverless function)
+// test
+// GET  /api/update-bot-profile?guildId=...   -> current bot profile in that server
+// POST /api/update-bot-profile               -> update nickname / bio / avatar / banner
+// DELETE /api/update-bot-profile?guildId=... -> reset profile to defaults (clears nickname, avatar, banner; keeps bio as-is since it's not stored server-side)
+//
+// Required env var:  DISCORD_BOT_TOKEN
+// Optional env var:  SUPPORT_SERVER_ID (defaults to the 
