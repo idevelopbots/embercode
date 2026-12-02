@@ -139,3 +139,37 @@ h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2.2rem
 #m-v:checked~#classic{display:none}
 #m-c:checked~.modes label[for=m-c],#m-v:checked~.modes label[for=m-v]{background:var(--r);color:#fff}
 #m-c:focus-visible~.modes label[for=m-c],#m-v:focus-visible~.modes label[for=m-v]{outline:2px solid var(--r3);outline-offset:2px}
+.hero-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  flex-wrap: wrap;
+}
+
+.countdown-box {
+  min-width: 220px;
+  padding: 1.5rem;
+  border-radius: 20px;
+  background: rgba(244, 63, 94, 0.15);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+#countdown {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #F43F5E;
+  line-height: 1.2;
+}
+
+.countdown-box span {
+  display: block;
+  margin-top: 0.5rem;
+  color: #ccc;
+}
+
+.hero-text {
+  max-width: 600px;
+}
