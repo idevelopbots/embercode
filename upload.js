@@ -15,7 +15,11 @@ async function uploadImage(file) {
   const res = await fetch(url, { method: 'POST', body: fd });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.success) {
-    if (json.error?.code === 100) throw new Error('ImgBB rejected the API key. Check IMGBB_API_KEY in env.js');
+    if (json.error?.code === 100) {
+      const k = IMGBB_API_KEY.trim();
+      const shown = k.slice(0, 4) + '...' + k.slice(-4) + ' (' + k.length + ' characters)';
+      throw new Error('ImgBB rejected the API key ' + shown + '. Check IMGBB_API_KEY in env.js');
+    }
     throw new Error(json.error?.message || 'Upload failed');
   }
   return json.data.url;
