@@ -420,7 +420,7 @@
     const FLAG = 32768, STY = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 }, SK = Object.keys(STY);
     const DEF = { con: ['Container', 'Groups components with a colour edge'], text: ['Text', 'Markdown text'], sec: ['Section', 'Text with a button or thumbnail'],
       sep: ['Separator', 'A spacer or divider line'], row: ['Buttons', 'Up to 5 buttons'], img: ['Image gallery', '1 to 10 images'] };
-    let uid = 0, bn = 0, popId = null;
+    let uid = 0, bn = 0, popId = null, componentId = 0;
     const mk = t => ({ id: ++uid, t, vis: true, min: false, ...({
       con: { color: '#F43F5E', spoiler: false, kids: [] }, text: { text: 'Nothing yet, make your embed!' },
       sec: { text: 'Section text', acc: 'button', label: 'Click', style: 'Primary', url: '', thumb: '' },
@@ -793,7 +793,7 @@
     const bt = b => { const c = { type: 2, style: STY[b.style], label: b.label || 'Button' }; if (b.style === 'Link') c.url = ok(b.url) ? b.url : 'https://example.com'; else c.custom_id = 'btn_' + (++bn); return c; };
     function conv(n) {
       if (n.vis === false) return null;
-      if (n.t === 'text') return n.text.trim() ? { type: 10, content: n.text } : null;
+      if (n.t === 'text') return n.text.trim() ? {type: 10,id: ++componentId,content: n.text} : null;
       if (n.t === 'sep') return { type: 14, divider: n.divider, spacing: n.spacing === 'Large' ? 2 : 1 };
       if (n.t === 'row') return n.buttons.length ? { type: 1, components: n.buttons.map(bt) } : null;
       if (n.t === 'img') return urls(n).length ? { type: 12, items: urls(n).map(u => ({ media: { url: u } })) } : null;
@@ -804,7 +804,7 @@
         return thCd ? { type: 9, components: [t], accessory: { type: 11, media: { url: thCd } } } : t;
       }
       const kids = n.kids.map(conv).filter(Boolean); if (!kids.length) return null;
-      const c = { type: 17, components: kids, spoiler: n.spoiler };
+      const c = {type: 17,  id: ++componentId,  components: kids,  spoiler: n.spoiler};
       if (/^#[0-9a-f]{6}$/i.test(n.color)) c.accent_color = parseInt(n.color.slice(1), 16); return c;
     }
     function update() {
@@ -812,7 +812,7 @@
       const m = h('div', 'main', '<div class="who"><b>Cardinal</b><span class="app">APP</span><small>Today</small></div>');
       const visNodes = nodes.map(view).filter(Boolean);
       visNodes.forEach(v => m.append(v)); if (!visNodes.length) m.append(h('div', 'v2t', '<i>Drag a component here to start.</i>')); pv.append(m);
-      bn = 0; $('#vcd').textContent = JSON.stringify({ flags: FLAG, components: nodes.map(conv).filter(Boolean) });
+      bn = 0;componentId = 0;$('#vcd').textContent = JSON.stringify({  flags: FLAG,  components: nodes.map(conv).filter(Boolean)});
     }
     function render() { build($('#cv'), nodes, false); popId = null; update(); }
 
