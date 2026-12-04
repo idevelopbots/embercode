@@ -394,15 +394,29 @@
     const say = t => { btn.textContent = t; setTimeout(() => btn.textContent = 'Upload image', 2500); };
     btn.addEventListener('click', () => file.click());
     file.addEventListener('change', async () => {
-      const f = file.files[0], cfg = (window.ENV || {}).UPLOAD_URL; if (!f) return;
-      const url = cfg && !/YOUR-/.test(cfg) ? cfg : '/api/upload';
+      const f = file.files[0];
+      
+      // Use ENV config if available, otherwise fallback
+      const cfg = window.ENV || {};
+      const apiKey = cfg.IMGBB_API_KEY || 'YOUR_IMGBB_API_KEY_HERE';
+      const endpoint = cfg.IMGBB_ENDPOINT || 'https://api.imgbb.com/1/upload';
+
+      if (!f) return;
+      
       if (f.size > 4 * 1024 * 1024) return say('Max 4 MB');
       btn.disabled = true; btn.textContent = 'Uploading...';
+      
       try {
-        const fd = new FormData(); fd.append('image', f);
+        const fd = new FormData(); 
+        fd.append('image', f);
+        
+        // Construct URL with API Key
+        const url = `${endpoint}?key=${apiKey}`;
+        
         const r = await fetch(url, { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.url) throw new Error(j.error || 'Error ' + r.status);
-        inp.value = j.url;
+        if (!r.ok || !j.data || !j.data.url) throw new Error(j.error?.message || 'Error ' + r.status);
+        
+        inp.value = j.data.url;
         inp.dispatchEvent(new Event('input', { bubbles: true })); say('Uploaded');
       } catch (e) { say(e.message && !/fetch/i.test(e.message) ? e.message : 'Upload failed, try again'); }
       btn.disabled = false; file.value = '';
@@ -826,3 +840,4 @@
   })();
   update();
 })();
+
