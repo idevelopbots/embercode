@@ -25,8 +25,8 @@ window.PERMISSIONS = [
 
 window.COMMANDS = [
   // Manage Server
-  { name: '/settings', description: 'View and change bot settings for this server', permission: 'Manage Server' },
-  { name: '/prefix',   description: 'Set a custom prefix',                           permission: 'Manage Server' },
+  { name: '/avatar', description: 'Customize the bot profile', permission: 'Manage Server' },
+  { name: '/invites',   description: 'View all of the invites',                           permission: 'Manage Server' },
   { name: '/logs',     description: 'Choose where bot logs are sent',                permission: 'Manage Server' },
 
   // Manage Roles
