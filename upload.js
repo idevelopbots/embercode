@@ -122,3 +122,49 @@ async function upload(file, btn) {
     }
   }
 }
+
+async function uploadImage(file) {
+    const { IMGBB_API_KEY, IMGBB_ENDPOINT } = window.ENV || {};
+
+    console.log("ENV:", window.ENV);
+
+    if (!IMGBB_API_KEY) {
+        throw new Error("Missing IMGBB_API_KEY");
+    }
+
+    const formData = new FormData();
+
+    formData.append("key", IMGBB_API_KEY);
+    formData.append("image", file);
+
+    const response = await fetch(
+        IMGBB_ENDPOINT || "https://api.imgbb.com/1/upload",
+        {
+            method: "POST",
+            body: formData
+        }
+    );
+
+    const text = await response.text();
+
+    console.log("Status:", response.status);
+    console.log("Raw Response:", text);
+
+    let data;
+
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw new Error("Server returned invalid JSON");
+    }
+
+    if (!response.ok || !data.success) {
+        throw new Error(
+            data?.error?.message ||
+            JSON.stringify(data) ||
+            `HTTP ${response.status}`
+        );
+    }
+
+    return data.data.url;
+}
