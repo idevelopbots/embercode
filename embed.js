@@ -398,7 +398,7 @@
       
       // Use ENV config if available, otherwise fallback
       const cfg = window.ENV || {};
-      const apiKey = cfg.IMGBB_API_KEY || 'YOUR_IMGBB_API_KEY_HERE';
+      const apiKey = cfg.IMGBB_API_KEY || 'b11040e46020ab982cb5c48dc24945a1';
       const endpoint = cfg.IMGBB_ENDPOINT || 'https://api.imgbb.com/1/upload';
 
       if (!f) return;
