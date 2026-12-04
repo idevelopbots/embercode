@@ -1,6 +1,6 @@
-// Site configuration. Keep keys here so they live in one place.
-// Note: this file is served to the browser, so anything in it is visible to visitors.
+// Site configuration. There are no secrets in this file.
+// The ImgBB key is stored in Vercel as the environment variable ImageHostKey
+// and is only used by api/upload.js on the server.
 window.ENV = {
-  IMGBB_API_KEY: 'add6902987c0905a33a214b942903da1',
-  IMGBB_ENDPOINT: 'https://api.imgbb.com/1/upload'
+  UPLOAD_ENDPOINT: '/api/upload'
 };
