@@ -168,3 +168,6 @@ async function uploadImage(file) {
 
     return data.data.url;
 }
+
+
+console.log("API Key:", IMGBB_API_KEY);
