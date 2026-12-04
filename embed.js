@@ -389,36 +389,6 @@
     b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy code', 1600);
   });
 
-  // Image upload through the proxy (the ImgBB key never reaches the browser)
-export default async function handler(req, res) {
-  try {
-    const apiKey = process.env.IMGBB_KEY;
-
-    if (!apiKey) {
-      return res.status(500).json({
-        message: 'IMGBB_KEY missing'
-      });
-    }
-
-    const formData = req.body;
-
-    const response = await fetch(
-      `https://api.imgbb.com/1/upload?key=${apiKey}`,
-      {
-        method: 'POST',
-        body: formData
-      }
-    );
-
-    const data = await response.json();
-
-    return res.status(response.status).json(data);
-  } catch (err) {
-    return res.status(500).json({
-      message: err.message
-    });
-  }
-}
   // ===== Components V2 builder =====
   (() => {
     if (window.CB_V2) return;
