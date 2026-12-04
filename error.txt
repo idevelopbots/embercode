@@ -1,4 +1,0 @@
-// These are codes that I've left so I know which error codes are which
-
-// 1800 | ⚠️ Content failed to load ⚠️  | ✅ Solution: Hard refresh (CTRL+SHIFT+R)
-// 1000 | ⚠️ No active Plus subscription ⚠️  | ✅ Solution: Gain Plus and hard refresh the page
