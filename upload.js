@@ -7,11 +7,12 @@ async function uploadImage(file) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file');
   if (file.size > 32 * 1024 * 1024) throw new Error('Image is larger than 32 MB');
 
+  // ImgBB expects the key as a query parameter; only the image goes in the body.
+  const url = IMGBB_ENDPOINT + '?key=' + encodeURIComponent(IMGBB_API_KEY.trim());
   const fd = new FormData();
-  fd.append('key', IMGBB_API_KEY);
   fd.append('image', file);
 
-  const res = await fetch(IMGBB_ENDPOINT, { method: 'POST', body: fd });
+  const res = await fetch(url, { method: 'POST', body: fd });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.success) throw new Error(json.error?.message || 'Upload failed');
   return json.data.url;
