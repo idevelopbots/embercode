@@ -9,17 +9,13 @@
 <main class="page"><h1>Commands</h1><p class="sub">View every command, or choose a permission to filter the list.</p>
 <div class="picker" id="picker"><button id="pbtn" aria-haspopup="listbox"><span id="plabel"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="menu" id="menu" role="listbox"></div></div>
 <div class="cmds" id="cmds"></div></main>
+<script src="commands.js"></script>
 <script>
-// Edit this list to change the commands.
-// Each entry: [Command Name, LowerText]. The permission is the category it sits under.
-const DATA = {
-  "Manage Server": [["/settings","View and change bot settings for this server"],["/prefix","Set a custom prefix"],["/logs","Choose where bot logs are sent"]],
-  "Manage Roles": [["/role add","Give a role to a member"],["/role remove","Remove a role from a member"],["/role create","Create a new role"]],
-  "Manage Webhooks": [["/webhook create","Create a webhook in a channel"],["/webhook list","List all server webhooks"],["/webhook delete","Delete a webhook"]],
-  "Manage Members": [["/kick","Remove a member from the server"],["/ban","Ban a member from the server"],["/timeout","Temporarily mute a member"]],
-  "Manage Assets": [["/emoji add","Add a custom emoji"],["/sticker add","Add a custom sticker"],["/asset list","List emojis and stickers"]],
-  "Manage Channels": [["/channel create","Create a new channel"],["/channel lock","Lock a channel for everyone"],["/slowmode","Set channel slowmode"]]
-};
+// Commands come from commands.js. This builds the permission groups from that list.
+const DATA={};
+(window.PERMISSIONS||[]).forEach(p=>DATA[p]=[]);
+(window.COMMANDS||[]).forEach(c=>(DATA[c.permission]=DATA[c.permission]||[]).push([c.name,c.description]));
+Object.keys(DATA).forEach(p=>{if(!DATA[p].length)delete DATA[p]});
 const lock='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a9a9b1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const picker=document.getElementById('picker'),menu=document.getElementById('menu'),label=document.getElementById('plabel'),list=document.getElementById('cmds');
 const ALL='All Commands';
