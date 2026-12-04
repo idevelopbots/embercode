@@ -1,20 +1,36 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deploy | Terms of Service</title><link rel="icon" href="https://i.ibb.co/d8QW6nn/GSRP-3.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head>
-<body><canvas id="bg"></canvas>
-<nav><a class="brand" href="index.html"><img src="https://i.ibb.co/d8QW6nn/GSRP-3.png" alt="Deploy logo"><span>Deploy</span></a><div class="links"><a href="index.html">Home</a><a href="commands.html">Commands</a><a href="embed.html">Embed</a><a href="privacy.html">Privacy</a><a href="terms.html" class="active">Terms</a></div></nav>
-<main class="page doc"><h1>Terms of Service</h1><p class="sub">Last updated: December 4, 2026</p>
-<p>By adding or using Deploy, you agree to these terms. If you do not agree, please do not use the bot.</p>
-<h2>Use of the bot</h2><p>You may use Deploy only in line with these terms, Discord's Terms of Service and Community Guidelines, and all applicable laws.</p>
-<h2>Acceptable use</h2><ul><li>Do not use the bot to harass, harm or abuse others.</li><li>Do not attempt to exploit, overload or reverse engineer the bot.</li><li>Do not use the bot to break Discord's rules or any law.</li></ul>
-<h2>Server administrators</h2><p>Administrators are responsible for how Deploy is configured in their server, including the permissions they grant and the actions members take with its commands.</p>
-<h2>Availability</h2><p>Deploy is provided "as is" and "as available". We do not guarantee uninterrupted service, and features may change or be removed at any time.</p>
-<h2>Termination</h2><p>We may restrict or block any user or server that breaks these terms, without notice. You may stop using the bot at any time by removing it from your server.</p>
-<h2>Limitation of liability</h2><p>To the fullest extent permitted by law, Deploy and its team are not liable for any damages arising from the use of, or inability to use, the bot.</p>
-<h2>Changes</h2><p>We may update these terms at any time. Continued use of the bot means you accept the updated terms.</p>
-<h2>Contact</h2><p>For questions, join our support server using the Support button on the homepage.</p></main>
-<footer>&copy; 2026 Deploy</footer>
-<script src="index.js"></script></body></html>
+// Image uploading (ImgBB). Requires env.js to be loaded first.
+
+// Uploads a File and resolves with the hosted image URL. Throws on failure.
+async function uploadImage(file) {
+  const { IMGBB_API_KEY, IMGBB_ENDPOINT } = window.ENV || {};
+  if (!IMGBB_API_KEY || !IMGBB_ENDPOINT) throw new Error('Missing upload settings in env.js');
+  if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file');
+  if (file.size > 32 * 1024 * 1024) throw new Error('Image is larger than 32 MB');
+
+  // ImgBB expects the key as a query parameter; only the image goes in the body.
+  const url = IMGBB_ENDPOINT + '?key=' + encodeURIComponent(IMGBB_API_KEY.trim());
+  const fd = new FormData();
+  fd.append('image', file);
+
+  const res = await fetch(url, { method: 'POST', body: fd });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success) throw new Error(json.error?.message || 'Upload failed');
+  return json.data.url;
+}
+
+// Button-friendly wrapper: shows progress on the button and a toast message.
+// Resolves with the URL, or null if the upload failed.
+async function upload(file, btn) {
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'Uploading...'; btn.disabled = true; }
+  try {
+    const url = await uploadImage(file);
+    if (typeof toast === 'function') toast('Image uploaded');
+    return url;
+  } catch (e) {
+    if (typeof toast === 'function') toast('Upload failed: ' + e.message);
+    return null;
+  } finally {
+    if (btn) { btn.textContent = old; btn.disabled = false; }
+  }
+}
