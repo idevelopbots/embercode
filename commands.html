@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><canvas id="bg"></canvas>
 <nav><a class="brand" href="index.html"><img src="https://i.ibb.co/d8QW6nn/GSRP-3.png" alt="Deploy logo"><span>Deploy</span></a><div class="links"><a href="index.html">Home</a><a href="commands.html" class="active">Commands</a><a href="embed.html">Embed</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></nav>
-<main class="page"><h1>Commands</h1><p class="sub">Choose a permission to see every command that needs it.</p>
+<main class="page"><h1>Commands</h1><p class="sub">View every command, or choose a permission to filter the list.</p>
 <div class="picker" id="picker"><button id="pbtn" aria-haspopup="listbox"><span id="plabel"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="menu" id="menu" role="listbox"></div></div>
 <div class="cmds" id="cmds"></div></main>
 <script>
@@ -22,14 +22,16 @@ const DATA = {
 };
 const lock='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a9a9b1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const picker=document.getElementById('picker'),menu=document.getElementById('menu'),label=document.getElementById('plabel'),list=document.getElementById('cmds');
+const ALL='All Commands';
 function show(p){
   label.textContent=p;
   [...menu.children].forEach(d=>d.classList.toggle('sel',d.textContent===p));
-  list.innerHTML=DATA[p].map(([n,d],i)=>`<div class="cmd" style="animation-delay:${i*50}ms"><div><b>${n}</b><small>${d}</small></div><span class="perm">${lock}${p}</span></div>`).join('');
+  const rows=p===ALL?Object.entries(DATA).flatMap(([perm,cs])=>cs.map(c=>[...c,perm])):DATA[p].map(c=>[...c,p]);
+  list.innerHTML=rows.map(([n,d,perm],i)=>`<div class="cmd" style="animation-delay:${Math.min(i,12)*40}ms"><div><b>${n}</b><small>${d}</small></div><span class="perm">${lock}${perm}</span></div>`).join('');
 }
-Object.keys(DATA).forEach(p=>{const d=document.createElement('div');d.textContent=p;d.setAttribute('role','option');d.onclick=()=>{show(p);picker.classList.remove('open')};menu.appendChild(d)});
+[ALL,...Object.keys(DATA)].forEach(p=>{const d=document.createElement('div');d.textContent=p;d.setAttribute('role','option');d.onclick=()=>{show(p);picker.classList.remove('open')};menu.appendChild(d)});
 document.getElementById('pbtn').onclick=e=>{e.stopPropagation();picker.classList.toggle('open')};
 document.addEventListener('click',()=>picker.classList.remove('open'));
-show(Object.keys(DATA)[0]);
+show(ALL);
 </script>
 <script src="index.js"></script></body></html>
