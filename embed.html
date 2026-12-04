@@ -417,7 +417,7 @@
             const p = $('#classic'); p.innerHTML = ''; const u = () => upd();
             p.append(tf('Title', C.title, v => { C.title = v; u() }), tf('Description', C.description, v => { C.description = v; u() }, 1), hint('Supports full Discord markdown, # headers, -# subtext, > quotes, lists, `code`, ```ansi, ||spoilers||, <t:unix:R> timestamps, mentions, custom emojis & [links](https://example.com).'), tf('Title URL', C.url, v => { C.url = v; u() }),
                 clr(C.color, v => { C.color = v; u() }), tf('Author name', C.an, v => { C.an = v; u() }), imf('Author icon', C.ai, v => { C.ai = v; u() }),
-                imf('Thumbnail', C.th, v => { C.th = v; u() }), tf('Footer text', C.ft, v => { C.ft = v; u() }), imf('Footer icon', C.fi, v => { C.fi = v; u() }),
+                imf('Thumbnail', C.th, v => { C.th = v; u() }), imf('Image', C.img, v => { C.img = v; u() }), tf('Footer text', C.ft, v => { C.ft = v; u() }), imf('Footer icon', C.fi, v => { C.fi = v; u() }),
                 chk('Show timestamp', C.ts, v => { C.ts = v; u() }));
             const h = document.createElement('h3'); h.textContent = 'Fields'; p.append(h);
             const fl = document.createElement('div'); p.append(fl);
@@ -527,7 +527,7 @@
         }
         document.addEventListener('mouseup', () => document.querySelectorAll('.card[draggable=true]').forEach(x => { if (!DRAG) x.draggable = false }));
 
-        const CHILD = ['section', 'row', 'separator', 'text', 'gallery', 'image'];
+        const CHILD = ['section', 'row', 'separator', 'text', 'gallery'];
         function card(b, arr, i, rb, u) {
             const c = document.createElement('div'); c.className = 'card';
             const hd = document.createElement('header');
