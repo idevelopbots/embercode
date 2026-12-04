@@ -1,35 +1,124 @@
-// Image uploading (ImgBB). Requires env.js to be loaded first.
+// =====================
+// ImgBB Upload Helper
+// =====================
 
-// Uploads a File and resolves with the hosted image URL. Throws on failure.
 async function uploadImage(file) {
   const { IMGBB_API_KEY, IMGBB_ENDPOINT } = window.ENV || {};
-  if (!IMGBB_API_KEY || !IMGBB_ENDPOINT) throw new Error('Missing upload settings in env.js');
-  if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file');
-  if (file.size > 32 * 1024 * 1024) throw new Error('Image is larger than 32 MB');
 
-  const fd = new FormData();
-  fd.append('key', IMGBB_API_KEY);
-  fd.append('image', file);
+  if (!IMGBB_API_KEY) {
+    throw new Error("Missing IMGBB_API_KEY in env.js");
+  }
 
-  const res = await fetch(IMGBB_ENDPOINT, { method: 'POST', body: fd });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json.success) throw new Error(json.error?.message || 'Upload failed');
+  if (!IMGBB_ENDPOINT) {
+    throw new Error("Missing IMGBB_ENDPOINT in env.js");
+  }
+
+  if (!file) {
+    throw new Error("Please select an image");
+  }
+
+  if (!file.type || !file.type.startsWith("image/")) {
+    throw new Error("Selected file is not an image");
+  }
+
+  if (file.size > 32 * 1024 * 1024) {
+    throw new Error("Image exceeds 32 MB limit");
+  }
+
+  // Convert to Base64 (recommended for ImgBB)
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = reader.result;
+
+      if (!result) {
+        reject(new Error("Failed to read image"));
+        return;
+      }
+
+      resolve(result.split(",")[1]);
+    };
+
+    reader.onerror = () => reject(new Error("Failed to read image"));
+
+    reader.readAsDataURL(file);
+  });
+
+  const formData = new FormData();
+  formData.append("key", IMGBB_API_KEY);
+  formData.append("image", base64);
+
+  let response;
+
+  try {
+    response = await fetch(IMGBB_ENDPOINT, {
+      method: "POST",
+      body: formData
+    });
+  } catch (err) {
+    throw new Error("Network error. Check your connection.");
+  }
+
+  const text = await response.text();
+
+  let json;
+
+  try {
+    json = JSON.parse(text);
+  } catch {
+    console.error("Non-JSON response:", text);
+    throw new Error("Invalid server response");
+  }
+
+  console.log("ImgBB response:", json);
+
+  if (!response.ok || !json.success) {
+    throw new Error(
+      json?.error?.message ||
+      json?.error?.error ||
+      `HTTP ${response.status}`
+    );
+  }
+
+  // Direct image URL
   return json.data.url;
 }
 
-// Button-friendly wrapper: shows progress on the button and a toast message.
-// Resolves with the URL, or null if the upload failed.
+// =====================
+// Button Upload Wrapper
+// =====================
+
 async function upload(file, btn) {
-  const old = btn ? btn.textContent : '';
-  if (btn) { btn.textContent = 'Uploading...'; btn.disabled = true; }
+  const originalText = btn?.textContent || "";
+
   try {
-    const url = await uploadImage(file);
-    if (typeof toast === 'function') toast('Image uploaded');
-    return url;
-  } catch (e) {
-    if (typeof toast === 'function') toast('Upload failed: ' + e.message);
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+    }
+
+    const imageUrl = await uploadImage(file);
+
+    if (typeof toast === "function") {
+      toast("Image uploaded successfully");
+    }
+
+    console.log("Uploaded URL:", imageUrl);
+
+    return imageUrl;
+  } catch (err) {
+    console.error("Upload failed:", err);
+
+    if (typeof toast === "function") {
+      toast(`Upload failed: ${err.message}`);
+    }
+
     return null;
   } finally {
-    if (btn) { btn.textContent = old; btn.disabled = false; }
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
   }
 }
