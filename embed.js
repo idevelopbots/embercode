@@ -87,13 +87,22 @@ function classicJSON(){
   if(C.ts)e.timestamp=new Date().toISOString();
   return{embeds:[e]};
 }
+/* ---------- Preview images ---------- */
+// no-referrer avoids hotlink blocking, and a failed load is retried (a fresh upload can take a moment to appear on the host).
+const pimg=(u,c='')=>`<img${c?` class="${c}"`:''} src="${esc(u)}" data-src="${esc(u)}" referrerpolicy="no-referrer" onerror="imgFail(this)">`;
+function imgFail(el){
+  const n=+(el.dataset.n||0),u=el.dataset.src;
+  if(n<3){el.dataset.n=n+1;setTimeout(()=>{if(el.isConnected)el.src=u+(u.includes('?')?'&':'?')+'r='+(n+1)},1200*(n+1));return}
+  el.classList.add('bad');el.alt='Image could not be loaded';el.title='Image could not be loaded: '+u;
+}
+
 function classicPV(){
   const e=classicJSON().embeds[0];
-  return`<div class="e" style="border-color:${C.color}">${e.author?`<div class="au">${e.author.icon_url?`<img class="ic" src="${esc(e.author.icon_url)}">`:''}${esc(e.author.name)}</div>`:''}
+  return`<div class="e" style="border-color:${C.color}">${e.author?`<div class="au">${e.author.icon_url?`${pimg(e.author.icon_url,'ic')}`:''}${esc(e.author.name)}</div>`:''}
   ${e.title?`<div class="ti">${e.url?`<a>${esc(e.title)}</a>`:esc(e.title)}</div>`:''}${e.description?`<div>${md(e.description)}</div>`:''}
   ${e.fields?`<div class="fs">${e.fields.map(f=>`<div class="${f.inline?'in':''}"><b>${esc(f.name)}</b>${md(f.value)}</div>`).join('')}</div>`:''}
-  ${e.image?`<img class="big" src="${esc(e.image.url)}">`:''}${e.thumbnail?`<img class="th" src="${esc(e.thumbnail.url)}">`:''}
-  ${e.footer?`<div class="ft">${e.footer.icon_url?`<img class="ic" src="${esc(e.footer.icon_url)}">`:''}${esc(e.footer.text)}</div>`:''}</div>`;
+  ${e.image?`${pimg(e.image.url,'big')}`:''}${e.thumbnail?`${pimg(e.thumbnail.url,'th')}`:''}
+  ${e.footer?`<div class="ft">${e.footer.icon_url?`${pimg(e.footer.icon_url,'ic')}`:''}${esc(e.footer.text)}</div>`:''}</div>`;
 }
 
 /* ---------- Components v2 ---------- */
@@ -252,10 +261,10 @@ const isVid=u=>/\.(mp4|webm|mov)(\?|$)/i.test(u);
 function rc(c){switch(c.type){
   case 17:return`<div class="c2${c.spoiler?' sp':''}" style="border-color:${c.accent_color!=null?'#'+c.accent_color.toString(16).padStart(6,'0'):'transparent'}">${c.spoiler?'<i class="spb">Spoiler</i>':''}${c.components.map(rc).join('')||'<i>Empty container</i>'}</div>`;
   case 10:return`<div>${md(c.content)}</div>`;
-  case 9:{const a=c.accessory;return`<div class="sec"><div>${md(c.components[0].content)}</div>${a.type===11?`<img src="${esc(a.media.url)}">`:rBtn(a)}</div>`}
+  case 9:{const a=c.accessory;return`<div class="sec"><div>${md(c.components[0].content)}</div>${a.type===11?`${pimg(a.media.url)}`:rBtn(a)}</div>`}
   case 1:return`<div class="ar">${c.components.map(x=>x.type===3?rSel(x):rBtn(x)).join('')}</div>`;
   case 14:return c.divider?`<hr style="margin:${c.spacing*3}px 0">`:`<div style="height:${c.spacing*10}px"></div>`;
-  case 12:return`<div class="gal">${c.items.map(i=>`<div class="${i.spoiler?'sp':''}">${isVid(i.media.url)?`<video src="${esc(i.media.url)}" muted></video>`:`<img src="${esc(i.media.url)}">`}</div>`).join('')}</div>`;
+  case 12:return`<div class="gal">${c.items.map(i=>`<div class="${i.spoiler?'sp':''}">${isVid(i.media.url)?`<video src="${esc(i.media.url)}" muted></video>`:`${pimg(i.media.url)}`}</div>`).join('')}</div>`;
   case 18:{const x=c.component;return`<div class="lb"><b>${esc(c.label)}</b>${c.description?`<small>${esc(c.description)}</small>`:''}${x.type===3?rSel(x):`<div class="sl${x.style===2?' tall':''}">${esc(x.placeholder||'')}</div>`}</div>`}
 }return''}
 function v2PV(){
