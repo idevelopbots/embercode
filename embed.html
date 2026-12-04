@@ -142,9 +142,9 @@ function renderAnsi(raw){
     .replace(/<t:(-?\d+)(?::([tTdDfFsSR]))?>/g,(_,s,st)=>keep(fmtTs(s,st)))
     .replace(/<(a)?:([a-zA-Z0-9_~]+):(\d+)>/g,(_,anim,name,id)=>keep(`<img class="d-emoji" src="https://cdn.discordapp.com/emojis/${id}.${anim?'gif':'webp'}?size=48" alt=":${esc(name)}:" title=":${esc(name)}:">`))
     .replace(/<\/([a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*):(\d+)>/g,(_,cmd)=>keep(`<span class="mention">/${esc(cmd)}</span>`))
-    .replace(/<@&(\d+)>/g,(_,id)=>keep(`<span class="mention">@role</span>`))
-    .replace(/<@!?(\d+)>/g,(_,id)=>keep(`<span class="mention">@user</span>`))
-    .replace(/<#(\d+)>/g,(_,id)=>keep(`<span class="mention">#channel</span>`));
+    .replace(/<@&(\d+)>/g,()=>keep(`<span class="mention">@role</span>`))
+    .replace(/<@!?(\d+)>/g,()=>keep(`<span class="mention">@user</span>`))
+    .replace(/<#(\d+)>/g,()=>keep(`<span class="mention">#channel</span>`));
 
   t=esc(t)
     .replace(/\|\|(.+?)\|\|/g,'<span class="spl" onclick="this.classList.add(\'rev\')">$1</span>')
@@ -154,8 +154,8 @@ function renderAnsi(raw){
     .replace(/__(.+?)__/g,'<u>$1</u>')
     .replace(/\*\*\*(.+?)\*\*\*/g,'<b><i>$1</i></b>')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
-    .replace(/\*(?!\s)(.+?)(?<!\s)\*/g,'<i>$1</i>')
-    .replace(/(^|[^\w])_(?!\s)(.+?)(?<!\s)_(?=[^\w]|$)/g,'$1<i>$2</i>')
+    .replace(/\*(?!\s)(.+?)\*/g,'<i>$1</i>')
+    .replace(/(^|[^\w])_(?!\s)(.+?)_(?=[^\w]|$)/g,'$1<i>$2</i>')
     .replace(/~~(.+?)~~/g,'<s>$1</s>');
 
   const back=x=>x.replace(/\u0001(\d+)\u0001/g,(_,i)=>stash[i]);
@@ -212,6 +212,7 @@ function imf(label,val,cb){
 function clr(val,cb){const w=document.createElement('div');w.className='f';w.innerHTML='<span>Color</span><input type="color">';const i=w.lastChild;i.value=val;i.oninput=()=>cb(i.value);return w}
 function chk(label,val,cb){const l=document.createElement('label');l.className='chk';l.innerHTML=`<input type="checkbox"> ${label}`;const i=l.firstChild;i.checked=val;i.onchange=()=>cb(i.checked);return l}
 function btn(label,cb,cls='mini'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=cb;return b}
+const hint=t=>{const d=document.createElement('p');d.className='hint';d.textContent=t;return d};
 
 /* ---------- Classic ---------- */
 const C={title:'',description:'',url:'',color:'#8b8b92',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[]};
@@ -269,7 +270,6 @@ V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Deploy\nWrit
 const cur=()=>V.mode==='msg'?V.M:V.D;
 const BS=[[1,'Primary'],[2,'Secondary'],[3,'Success'],[4,'Danger'],[5,'Link (external URL)']];
 function sl(label,opts,val,cb){const w=document.createElement('div');w.className='f';w.innerHTML=`<span>${label}</span><select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=w.lastChild;s.value=val;s.onchange=()=>cb(s.value);return w}
-const hint=t=>{const d=document.createElement('p');d.className='hint';d.textContent=t;return d};
 function miniCard(title,onRemove){const c=document.createElement('div');c.className='card';const h=document.createElement('header');h.innerHTML=`<span>${title}</span>`;if(onRemove)h.append(btn('Remove',onRemove));c.append(h);return c}
 function editBtn(b,rb,u){
   return[tf('Label',b.label,v=>{b.label=v;u()}),sl('Style',BS,b.style,v=>{b.style=+v;rb()}),
