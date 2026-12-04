@@ -2,11 +2,76 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=h=>parseInt(h.slice(1),16);
 /* ---------- Discord markdown ---------- */
+// Typed escape codes in ```ansi blocks become the real ESC character so the copied JSON works in Discord.
+const fixAnsi=s=>String(s).replace(/```ansi\n([\s\S]*?)```/g,(m,b)=>'```ansi\n'+b.replace(/\\u001b|\\x1b|\\033/gi,'\u001b')+'```');
+
+/* timestamps */
+function relTime(sec){
+  const d=sec-Date.now()/1000,a=Math.abs(d);
+  for(const[u,s]of[['year',31536000],['month',2592000],['day',86400],['hour',3600],['minute',60],['second',1]])
+    if(a>=s||u==='second')return new Intl.RelativeTimeFormat('en',{numeric:'always'}).format(Math.round(d/s),u);
+}
+function fmtTs(n,st){
+  const d=new Date(n*1000);if(isNaN(d))return null;
+  const D=o=>d.toLocaleDateString('en-US',o),T=o=>d.toLocaleTimeString('en-US',o);
+  const tm={hour:'numeric',minute:'2-digit'},tms={hour:'numeric',minute:'2-digit',second:'2-digit'};
+  const sd={year:'numeric',month:'2-digit',day:'2-digit'},ld={year:'numeric',month:'long',day:'numeric'};
+  switch(st){
+    case't':return T(tm);case'T':return T(tms);case'd':return D(sd);case'D':return D(ld);
+    case'F':return D({weekday:'long',...ld})+' '+T(tm);
+    case's':return D(sd)+', '+T(tm);case'S':return D(sd)+', '+T(tms);
+    case'R':return relTime(n);
+    default:return D(ld)+' '+T(tm);
+  }
+}
+
+/* code blocks: syntax highlighting and ANSI colors */
+const HL_KW=new Set('function return const let var if else for while do class new import from export default async await try catch finally throw def self None True False null true false undefined in of public private protected static void int string bool boolean fn struct impl use pub match elif lambda with as is not and or switch case break continue typeof this extends interface type enum package namespace using echo'.split(' '));
+const HL_A=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/g;
+const HL_B=/(#[^\n]*|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/g;
+function hl(code,lang){
+  const re=/^(py|python|sh|bash|shell|zsh|yaml|yml|rb|ruby|toml|ini|r)$/.test(lang)?HL_B:HL_A;
+  let out='',last=0;
+  for(const m of code.matchAll(re)){
+    out+=esc(code.slice(last,m.index));last=m.index+m[0].length;
+    const cls=m[1]?'hc':m[2]?'hs':m[3]?'hn':HL_KW.has(m[4])?'hk':'';
+    out+=cls?`<span class="${cls}">${esc(m[0])}</span>`:esc(m[0]);
+  }
+  return out+esc(code.slice(last));
+}
+const AF={30:'#4f545c',31:'#dc322f',32:'#859900',33:'#b58900',34:'#268bd2',35:'#d33682',36:'#2aa198',37:'#ffffff'};
+const AB={40:'#002b36',41:'#cb4b16',42:'#586e75',43:'#657b83',44:'#839496',45:'#6c71c4',46:'#93a1a1',47:'#fdf6e3'};
+function ansi(code){
+  let fg='',bg='',b=false,u=false,out='',last=0;
+  const seg=t=>{if(!t)return;const st=[fg&&'color:'+fg,bg&&'background:'+bg,b&&'font-weight:700',u&&'text-decoration:underline'].filter(Boolean).join(';');out+=st?`<span style="${st}">${esc(t)}</span>`:esc(t)};
+  for(const m of code.matchAll(/\u001b\[([\d;]*)m/g)){
+    seg(code.slice(last,m.index));last=m.index+m[0].length;
+    (m[1]||'0').split(';').forEach(x=>{x=+x;if(x===0){fg=bg='';b=u=false}else if(x===1)b=true;else if(x===4)u=true;else if(AF[x])fg=AF[x];else if(AB[x])bg=AB[x]});
+  }
+  seg(code.slice(last));return out;
+}
+function codeBlock(code,lang){
+  code=code.replace(/\n$/,'');lang=(lang||'').toLowerCase();
+  return`<pre class="cb">${lang==='ansi'?ansi(code):lang?hl(code,lang):esc(code)}</pre>`;
+}
+
+/* inline formatting */
 function inl(t){
-  const stash=[],keep=h=>'\u0001'+(stash.push(h)-1)+'\u0001';
+  const stash=[],keep=h=>'\u0001'+(stash.push(h)-1)+'\u0001',mn=x=>keep(`<span class="mn">${x}</span>`);
+  const link=(u,x)=>keep(`<a href="${u}" target="_blank" rel="noopener">${x}</a>`);
   t=esc(t)
-    .replace(/`+([^`]+?)`+/g,(_,c)=>keep(`<code>${c}</code>`))
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,x,u)=>keep(`<a href="${u}" target="_blank" rel="noopener">${x}</a>`))
+    .replace(/(?<!\\)`+([^`]+?)`+/g,(_,c)=>keep(`<code>${c}</code>`))
+    .replace(/\\(&(?:lt|gt|amp|quot);|[^\sA-Za-z0-9&;\u0001])/g,(_,c)=>keep(c))
+    .replace(/&lt;t:(-?\d+)(?::([tTdDfFsSR]))?&gt;/g,(m,n,s)=>{const r=fmtTs(+n,s);return r?keep(`<span class="mn tsm">${esc(r)}</span>`):m})
+    .replace(/&lt;@&amp;(\d+)&gt;/g,()=>mn('@role'))
+    .replace(/&lt;@!?(\d+)&gt;/g,()=>mn('@user'))
+    .replace(/&lt;#(\d+)&gt;/g,()=>mn('#channel'))
+    .replace(/&lt;\/([\w -]+):(\d+)&gt;/g,(_,n)=>mn('/'+n))
+    .replace(/&lt;(a?):(\w+):(\d+)&gt;/g,(_,a,n,i)=>keep(`<img class="emo" alt=":${n}:" title=":${n}:" src="https://cdn.discordapp.com/emojis/${i}.${a?'gif':'png'}?size=48" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`))
+    .replace(/\[([^\]]+)\]\((?:&lt;)?(https?:\/\/[^\s)]+?)(?:&gt;)?\)/g,(_,x,u)=>link(u,x))
+    .replace(/&lt;(https?:\/\/[^\s]+?)&gt;/g,(_,u)=>link(u,u))
+    .replace(/(https?:\/\/[^\s<]*[^\s<.,:;!?"')\]])/g,u=>link(u,u))
+    .replace(/@(everyone|here)\b/g,m=>mn(m))
     .replace(/\|\|(.+?)\|\|/g,'<span class="spl">$1</span>')
     .replace(/__\*\*\*(.+?)\*\*\*__/g,'<u><b><i>$1</i></b></u>')
     .replace(/__\*\*(.+?)\*\*__/g,'<u><b>$1</b></u>')
@@ -20,24 +85,29 @@ function inl(t){
   const back=x=>x.replace(/\u0001(\d+)\u0001/g,(_,i)=>stash[i]);
   return back(back(t));
 }
+
+/* blocks */
 function md(src){
-  const out=[],parts=String(src??'').split(/```(?:[\w+-]*\n)?([\s\S]*?)```/);
-  parts.forEach((p,k)=>{
-    if(k%2){out.push(`<pre class="cb">${esc(p.replace(/\n$/,''))}</pre>`);return}
-    if(k>0)p=p.replace(/^\n/,'');if(k<parts.length-1)p=p.replace(/\n$/,'');if(p==='')return;
-    let all=false;
-    p.split('\n').forEach(ln=>{
-      if(!all&&/^>>> /.test(ln)){all=true;ln=ln.slice(4)}
-      const w=h=>all?`<div class="bq">${h}</div>`:h;let m;
-      if(m=ln.match(/^(#{1,3}) (.+)/))out.push(w(`<div class="mh${m[1].length}">${inl(m[2])}</div>`));
-      else if(m=ln.match(/^-# (.+)/))out.push(w(`<div class="mst">${inl(m[1])}</div>`));
-      else if(m=ln.match(/^(\s*)[-*] (.+)/))out.push(w(`<div class="li" style="margin-left:${Math.floor(m[1].length/2)*16}px"><span>&bull;</span><span>${inl(m[2])}</span></div>`));
-      else if(m=ln.match(/^(\s*)(\d+)\. (.+)/))out.push(w(`<div class="li" style="margin-left:${Math.floor(m[1].length/2)*16}px"><span>${m[2]}.</span><span>${inl(m[3])}</span></div>`));
-      else if(!all&&(m=ln.match(/^> (.*)/)))out.push(`<div class="bq">${inl(m[1])}</div>`);
-      else if(ln==='')out.push('<div class="gap"></div>');
-      else out.push(w(`<div>${inl(ln)}</div>`));
-    });
-  });
+  const out=[],parts=String(src??'').split(/```(?:([\w+-]*)\n)?([\s\S]*?)```/);
+  for(let k=0;k<parts.length;k+=3){
+    let p=parts[k]||'';
+    if(k>0)p=p.replace(/^\n/,'');if(k+3<parts.length)p=p.replace(/\n$/,'');
+    if(p!==''){
+      let all=false;
+      p.split('\n').forEach(ln=>{
+        if(!all&&/^>>> /.test(ln)){all=true;ln=ln.slice(4)}
+        const w=h=>all?`<div class="bq">${h}</div>`:h;let m;
+        if(m=ln.match(/^(#{1,3}) (.+)/))out.push(w(`<div class="mh${m[1].length}">${inl(m[2])}</div>`));
+        else if(m=ln.match(/^-# (.+)/))out.push(w(`<div class="mst">${inl(m[1])}</div>`));
+        else if(m=ln.match(/^(\s*)[-*] (.+)/))out.push(w(`<div class="li" style="margin-left:${Math.floor(m[1].length/2)*16}px"><span>&bull;</span><span>${inl(m[2])}</span></div>`));
+        else if(m=ln.match(/^(\s*)(\d+)\. (.+)/))out.push(w(`<div class="li" style="margin-left:${Math.floor(m[1].length/2)*16}px"><span>${m[2]}.</span><span>${inl(m[3])}</span></div>`));
+        else if(!all&&(m=ln.match(/^> (.*)/)))out.push(`<div class="bq">${inl(m[1])}</div>`);
+        else if(ln==='')out.push('<div class="gap"></div>');
+        else out.push(w(`<div>${inl(ln)}</div>`));
+      });
+    }
+    if(k+2<parts.length)out.push(codeBlock(parts[k+2],parts[k+1]));
+  }
   return out.join('');
 }
 
@@ -64,7 +134,7 @@ function btn(label,cb,cls='mini'){const b=document.createElement('button');b.typ
 const C={title:'',description:'',url:'',color:'#8b8b92',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[]};
 function buildClassic(){
   const p=$('#classic');p.innerHTML='';const u=()=>upd();
-  p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Markdown supported: **bold**, *italic*, __underline__, ~~strike~~, ||spoiler||, # headers, -# subtext, > quotes, - lists, `code` and [links](https://example.com).'),tf('Title URL',C.url,v=>{C.url=v;u()}),
+  p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Supports Discord markdown, <t:UNIX:R> timestamps, mentions, custom emoji and ```lang code blocks. In ```ansi blocks type \\u001b[31m for the escape character.'),tf('Title URL',C.url,v=>{C.url=v;u()}),
     clr(C.color,v=>{C.color=v;u()}),tf('Author name',C.an,v=>{C.an=v;u()}),imf('Author icon',C.ai,v=>{C.ai=v;u()}),
     imf('Thumbnail',C.th,v=>{C.th=v;u()}),imf('Image',C.img,v=>{C.img=v;u()}),tf('Footer text',C.ft,v=>{C.ft=v;u()}),imf('Footer icon',C.fi,v=>{C.fi=v;u()}),
     chk('Show timestamp',C.ts,v=>{C.ts=v;u()}));
@@ -79,11 +149,11 @@ function buildClassic(){
   draw();
 }
 function classicJSON(){
-  const e={};if(C.title)e.title=C.title;if(C.description)e.description=C.description;if(C.url)e.url=C.url;e.color=num(C.color);
+  const e={};if(C.title)e.title=C.title;if(C.description)e.description=fixAnsi(C.description);if(C.url)e.url=C.url;e.color=num(C.color);
   if(C.an){e.author={name:C.an};if(C.ai)e.author.icon_url=C.ai}
   if(C.ft){e.footer={text:C.ft};if(C.fi)e.footer.icon_url=C.fi}
   if(C.th)e.thumbnail={url:C.th};if(C.img)e.image={url:C.img};
-  const f=C.fields.filter(x=>x.name&&x.value);if(f.length)e.fields=f.map(x=>({name:x.name,value:x.value,inline:x.inline}));
+  const f=C.fields.filter(x=>x.name&&x.value);if(f.length)e.fields=f.map(x=>({name:x.name,value:fixAnsi(x.value),inline:x.inline}));
   if(C.ts)e.timestamp=new Date().toISOString();
   return{embeds:[e]};
 }
@@ -237,10 +307,10 @@ function gSel(s){
 }
 function gen(b){switch(b.t){
   case'container':{const o={type:17};if(b.useColor)o.accent_color=num(b.color);if(b.spoiler)o.spoiler=true;o.components=b.children.map(gen).filter(Boolean);return o}
-  case'text':return b.content?{type:10,content:b.content.slice(0,4000)}:null;
+  case'text':return b.content?{type:10,content:fixAnsi(b.content.slice(0,4000))}:null;
   case'section':{if(!b.content)return null;let a=null;
     if(b.acc==='thumb'&&b.thumb){a={type:11,media:{url:b.thumb}};if(b.tdesc)a.description=b.tdesc}else if(b.acc==='button')a=gBtn(b.btn);
-    return a?{type:9,components:[{type:10,content:b.content.slice(0,4000)}],accessory:a}:{type:10,content:b.content.slice(0,4000)}}
+    return a?{type:9,components:[{type:10,content:fixAnsi(b.content.slice(0,4000))}],accessory:a}:{type:10,content:fixAnsi(b.content.slice(0,4000))}}
   case'row':{const c=b.kind==='buttons'?b.btns.map(gBtn).filter(Boolean):[gSel(b.sel)].filter(Boolean);return c.length?{type:1,components:c}:null}
   case'separator':return{type:14,divider:b.divider,spacing:b.spacing};
   case'gallery':{const it=b.items.filter(x=>x.url).map(x=>({media:{url:x.url},...(x.desc?{description:x.desc}:{}),...(x.spoiler?{spoiler:true}:{})}));return it.length?{type:12,items:it}:null}
