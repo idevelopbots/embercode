@@ -67,7 +67,7 @@ function inl(t){
     .replace(/&lt;@!?(\d+)&gt;/g,()=>mn('@user'))
     .replace(/&lt;#(\d+)&gt;/g,()=>mn('#channel'))
     .replace(/&lt;\/([\w -]+):(\d+)&gt;/g,(_,n)=>mn('/'+n))
-    .replace(/&lt;(a?):(\w+):(\d+)&gt;/g,(_,a,n,i)=>keep(`<img class="emo" alt=":${n}:" title=":${n}:" src="https://cdn.discordapp.com/emojis/${i}.${a?'gif':'png'}?size=48" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`))
+    .replace(/&lt;(a?):(\w+):(\d+)&gt;/g,(_,a,n,i)=>keep(`<img class="emo" style="width:1.375em;height:1.375em;vertical-align:middle;display:inline-block" alt=":${n}:" title=":${n}:" src="https://cdn.discordapp.com/emojis/${i}.${a?'gif':'png'}?size=48" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`))
     .replace(/\[([^\]]+)\]\((?:&lt;)?(https?:\/\/[^\s)]+?)(?:&gt;)?\)/g,(_,x,u)=>link(u,x))
     .replace(/&lt;(https?:\/\/[^\s]+?)&gt;/g,(_,u)=>link(u,u))
     .replace(/(https?:\/\/[^\s<]*[^\s<.,:;!?"')\]])/g,u=>link(u,u))
