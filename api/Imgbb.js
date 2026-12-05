@@ -1,15 +1,7 @@
-// Vercel serverless function: POST /api/imgbb (this file lives at api/imgbb.js)
-// Receives the raw image bytes, uploads them to ImgBB, and returns the link.
-// The API key never reaches the browser.
 
-// Paste your ImgBB API key between the quotes. This file runs on the server, so the key is not
-// sent to visitors' browsers. If the Vercel variable ImageHostKey is set, it is used instead.
 const HARDCODED_KEY = 'add6902987c0905a33a214b942903da1';
 
-const getKey = () => {
-  const k = (process.env.ImageHostKey || HARDCODED_KEY || '').trim();
-  return k === 'add6902987c0905a33a214b942903da1' ? '' : k;
-};
+const getKey = () => (process.env.ImageHostKey || HARDCODED_KEY || '').trim();
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
 
