@@ -64,9 +64,13 @@ async function serverUpload(file, endpoint) {
   try { json = JSON.parse(text); } catch { /* the server sent something that is not JSON */ }
 
   if (!res.ok || !json.success || !json.data || !json.data.url) {
+    // When the server did not send our JSON (for example Vercel's own crash page), show what it said.
+    const raw = (text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+    console.error('Upload server response (' + res.status + '):', text);
     const err = new Error((json.error && json.error.message) ||
       (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/upload.js on Vercel, or set IMGBB_API_KEY in env.js' :
-       res.status === 413 ? 'The image is too large for the server' : 'Upload failed (' + res.status + ')'));
+       res.status === 413 ? 'The image is too large for the server' :
+       'Upload failed (' + res.status + ')' + (raw ? ': ' + raw : '')));
     err.fallback = res.status === 404 || res.status === 405;
     throw err;
   }
