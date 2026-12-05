@@ -45,7 +45,6 @@ module.exports = async (req, res) => {
     const json = await r.json().catch(() => ({}));
 
     if (!r.ok || !json.success) {
-      const msg = json.error?.message || 'ImgBB upload failed';
       return fail(res, r.status >= 400 ? r.status : 502, msg);
     }
     return res.status(200).json({ success: true, data: { url: json.data.url } });
