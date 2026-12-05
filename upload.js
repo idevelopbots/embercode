@@ -1,4 +1,4 @@
-// Image uploading. Sends the image to /api/upload (api/upload.js on Vercel),
+// Image uploading. Sends the image to /api/imgbb (api/imgbb.js on Vercel),
 // which adds the ImgBB key on the server. Requires env.js to be loaded first.
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
@@ -68,7 +68,7 @@ async function serverUpload(file, endpoint) {
     const raw = (text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
     console.error('Upload server response (' + res.status + '):', text);
     const err = new Error((json.error && json.error.message) ||
-      (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/upload.js on Vercel, or set IMGBB_API_KEY in env.js' :
+      (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/imgbb.js on Vercel, or set IMGBB_API_KEY in env.js' :
        res.status === 413 ? 'The image is too large for the server' :
        'Upload failed (' + res.status + ')' + (raw ? ': ' + raw : '')));
     err.fallback = res.status === 404 || res.status === 405;
@@ -93,7 +93,7 @@ async function directUpload(file, key) {
 // Uploads a File and resolves with the hosted image URL. Throws on failure.
 async function uploadImage(file) {
   const env = window.ENV || {};
-  const endpoint = env.UPLOAD_ENDPOINT === undefined ? '/api/upload' : env.UPLOAD_ENDPOINT;
+  const endpoint = env.UPLOAD_ENDPOINT === undefined ? '/api/imgbb' : env.UPLOAD_ENDPOINT;
   const key = (env.IMGBB_API_KEY || '').trim();
   if (!isImageFile(file)) throw new Error('Please choose an image file');
   file = await fitToLimit(file);
