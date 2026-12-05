@@ -1,4 +1,3 @@
-
 const DIRECT_KEY = 'add6902987c0905a33a214b942903da1';
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
@@ -67,7 +66,7 @@ async function serverUpload(file, endpoint) {
     // When the server did not send our JSON (for example Vercel's own crash page), show what it said.
     const raw = (text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
     const err = new Error((json.error && json.error.message) ||
-      (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/imgbb.js on Vercel, or set IMGBB_API_KEY in env.js' :
+      (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/imgbb.js on Vercel, or paste your key into DIRECT_KEY in upload.js' :
        res.status === 413 ? 'The image is too large for the server' :
        'Upload failed (' + res.status + ')' + (raw ? ': ' + raw : '')));
     err.fallback = res.status === 404 || res.status === 405;
@@ -97,16 +96,9 @@ async function uploadImage(file) {
   if (!isImageFile(file)) throw new Error('Please choose an image file');
   file = await fitToLimit(file);
 
-  if (!endpoint) {
-    if (!key) throw new Error('No upload method set. Check env.js');
-    return directUpload(file, key);
-  }
-  try {
-    return await serverUpload(file, endpoint);
-  } catch (e) {
-    if (key && e.fallback) return directUpload(file, key);
-    throw e;
-  }
+  if (key) return directUpload(file, key); // key set: upload straight to ImgBB, no server call
+  if (!endpoint) throw new Error('No upload method set. Paste your key into DIRECT_KEY in upload.js');
+  return serverUpload(file, endpoint);
 }
 
 // Button-friendly wrapper: shows progress on the button and a toast message.
