@@ -111,7 +111,7 @@ function md(src){
   return out.join('');
 }
 
-let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)};
+let tt;const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)};
 
 function tf(label,val,cb,multi){
   const w=document.createElement('div');w.className='f';
