@@ -186,10 +186,9 @@ const NEW={
   row:()=>({t:'row',kind:'buttons',btns:[nb()],sel:ns()}),
   separator:()=>({t:'separator',divider:true,spacing:1}),
   gallery:()=>({t:'gallery',items:[{url:'',desc:'',spoiler:false}]}),
-  image:()=>({t:'image',url:'',desc:'',spoiler:false}),
   label:()=>({t:'label',label:'',desc:'',kind:'input',inp:{cid:uid('input'),style:1,ph:'',req:true,min:'',max:''},sel:ns()})
 };
-const NAMES={container:'Container',section:'Section',row:'Action Row',separator:'Separator',text:'Text Display',gallery:'Media Gallery',image:'Image',label:'Label'};
+const NAMES={container:'Container',section:'Section',row:'Action Row',separator:'Separator',text:'Text Display',gallery:'Media Gallery',label:'Label'};
 const V={mode:'msg',title:'My modal',cid:'my_modal',M:[],D:[]};
 V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Deploy\nWrite your message here.'}]}];V.D=[NEW.label()];
 const cur=()=>V.mode==='msg'?V.M:V.D;
@@ -249,7 +248,7 @@ function zone(arr,rb){
 }
 document.addEventListener('mouseup',()=>document.querySelectorAll('.card[draggable=true]').forEach(x=>{if(!DRAG)x.draggable=false}));
 
-const CHILD=['section','row','separator','text','gallery','image'];
+const CHILD=['section','row','separator','text','gallery'];
 function card(b,arr,i,rb,u){
   const c=document.createElement('div');c.className='card';
   const hd=document.createElement('header');
@@ -283,7 +282,6 @@ function card(b,arr,i,rb,u){
       m.append(imf('Image or video URL',x.url,v=>{x.url=v;u()}),tf('Alt text',x.desc,v=>{x.desc=v;u()}),chk('Spoiler',x.spoiler,v=>{x.spoiler=v;u()}));c.append(m)});
     c.append(btn('Add item',()=>{if(b.items.length>=10)return toast('Max 10 items');b.items.push({url:'',desc:'',spoiler:false});rb()}));
   }
-  if(T==='image')c.append(imf('Image',b.url,v=>{b.url=v;u()}),tf('Alt text',b.desc,v=>{b.desc=v;u()}),chk('Spoiler',b.spoiler,v=>{b.spoiler=v;u()}));
   if(T==='label'){
     c.append(tf('Label',b.label,v=>{b.label=v;u()}),tf('Description',b.desc,v=>{b.desc=v;u()}),sl('Input',[['input','Text input'],['select','String Select']],b.kind,v=>{b.kind=v;rb()}));
     if(b.kind==='select')c.append(editSel(b.sel,rb,u));
@@ -314,7 +312,6 @@ function gen(b){switch(b.t){
   case'row':{const c=b.kind==='buttons'?b.btns.map(gBtn).filter(Boolean):[gSel(b.sel)].filter(Boolean);return c.length?{type:1,components:c}:null}
   case'separator':return{type:14,divider:b.divider,spacing:b.spacing};
   case'gallery':{const it=b.items.filter(x=>x.url).map(x=>({media:{url:x.url},...(x.desc?{description:x.desc}:{}),...(x.spoiler?{spoiler:true}:{})}));return it.length?{type:12,items:it}:null}
-  case'image':return b.url?{type:12,items:[{media:{url:b.url},...(b.desc?{description:b.desc}:{}),...(b.spoiler?{spoiler:true}:{})}]}:null;
   case'label':{if(!b.label)return null;let c;
     if(b.kind==='select')c=gSel(b.sel);
     else{const i=b.inp;c={type:4,custom_id:i.cid||'input',style:i.style};if(i.ph)c.placeholder=i.ph;if(!i.req)c.required=false;if(i.min!=='')c.min_length=+i.min;if(i.max!=='')c.max_length=+i.max}
