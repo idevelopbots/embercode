@@ -10,6 +10,7 @@ function canvasToBlob(canvas, type, quality) {
   return new Promise(resolve => canvas.toBlob(resolve, type, quality));
 }
 
+// Shrinks an image that is too big for the server by lowering quality, then size.
 async function fitToLimit(file) {
   if (file.size <= MAX_UPLOAD_BYTES) return file;
   if (file.type === 'image/gif') throw new Error('This GIF is larger than 4 MB. Use a smaller GIF or paste a link instead');
@@ -65,7 +66,6 @@ async function serverUpload(file, endpoint) {
   if (!res.ok || !json.success || !json.data || !json.data.url) {
     // When the server did not send our JSON (for example Vercel's own crash page), show what it said.
     const raw = (text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
-    console.error('Upload server response (' + res.status + '):', text);
     const err = new Error((json.error && json.error.message) ||
       (res.status === 404 || res.status === 405 ? 'Upload service not found. Deploy api/imgbb.js on Vercel, or set IMGBB_API_KEY in env.js' :
        res.status === 413 ? 'The image is too large for the server' :
@@ -119,7 +119,6 @@ async function upload(file, btn) {
     if (typeof toast === 'function') toast('Image uploaded');
     return url;
   } catch (e) {
-    console.error('Upload error:', e.message);
     if (typeof toast === 'function') toast('Upload failed: ' + e.message, 8000);
     return null;
   } finally {
