@@ -8,7 +8,7 @@ const HARDCODED_KEY = 'add6902987c0905a33a214b942903da1';
 
 const getKey = () => {
   const k = (process.env.ImageHostKey || HARDCODED_KEY || '').trim();
-  return k === 'PASTE_YOUR_IMGBB_KEY_HERE' ? '' : k;
+  return k === 'add6902987c0905a33a214b942903da1' ? '' : k;
 };
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
