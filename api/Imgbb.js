@@ -1,6 +1,15 @@
 // Vercel serverless function: POST /api/imgbb (this file lives at api/imgbb.js)
 // Receives the raw image bytes, uploads them to ImgBB, and returns the link.
-// The API key never reaches the browser. Set it in Vercel as ImageHostKey.
+// The API key never reaches the browser.
+
+// Paste your ImgBB API key between the quotes. This file runs on the server, so the key is not
+// sent to visitors' browsers. If the Vercel variable ImageHostKey is set, it is used instead.
+const HARDCODED_KEY = 'add6902987c0905a33a214b942903da1';
+
+const getKey = () => {
+  const k = (process.env.ImageHostKey || HARDCODED_KEY || '').trim();
+  return k === 'PASTE_YOUR_IMGBB_KEY_HERE' ? '' : k;
+};
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
 
@@ -17,7 +26,7 @@ const fail = (res, status, message) =>
 module.exports = async (req, res) => {
   // Visiting /api/imgbb in a browser shows this status page (never the key itself).
   if (req.method === 'GET') {
-    const k = (process.env.ImageHostKey || '').trim();
+    const k = getKey();
     return res.status(200).json({
       success: true,
       message: 'Upload function is running',
@@ -29,8 +38,8 @@ module.exports = async (req, res) => {
   }
   if (req.method !== 'POST') return fail(res, 405, 'Use POST');
 
-  const key = (process.env.ImageHostKey || '').trim();
-  if (!key) return fail(res, 500, 'Server is missing the ImageHostKey environment variable');
+  const key = getKey();
+  if (!key) return fail(res, 500, 'No API key set. Paste it into HARDCODED_KEY in api/imgbb.js');
 
   try {
     const body = await readBody(req);
