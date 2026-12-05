@@ -91,8 +91,16 @@ body.dragging .dz{display:block}.dz.over{background:rgba(255,255,255,.1);border-
 <div class="stick"><div class="panel"><h3>Preview</h3><div class="pv" id="pv"></div></div>
 <div class="panel"><div class="row"><h3 style="margin:0">JSON</h3><button class="mini" id="copy">Copy JSON</button></div><pre class="json" id="json"></pre></div></div></div></main>
 <div id="toast"></div>
+<script>
+// Shows any script error on the page so problems are easy to report.
+window.addEventListener('error',function(e){
+  var b=document.getElementById('errbar');
+  if(!b){b=document.createElement('div');b.id='errbar';b.style.cssText='position:fixed;top:84px;left:50%;transform:translateX(-50%);max-width:92%;background:#da373c;color:#fff;padding:10px 16px;border-radius:12px;font:600 .85rem system-ui,sans-serif;z-index:50';document.body.appendChild(b)}
+  b.textContent='Script error: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')';
+});
+</script>
 <script src="env.js?v=9"></script>
 <script src="upload.js?v=9"></script>
-<script src="embed.js?v=7"></script>
+<script src="embed.js?v=10"></script>
 
 <script src="index.js"></script></body></html>
