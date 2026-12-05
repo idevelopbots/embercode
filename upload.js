@@ -1,5 +1,5 @@
-// Image uploading. Sends the image to /api/imgbb (api/imgbb.js on Vercel),
-// which adds the ImgBB key on the server. Requires env.js to be loaded first.
+
+const DIRECT_KEY = 'add6902987c0905a33a214b942903da1';
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel limits request bodies to about 4.5 MB
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|avif|heic|tiff?)$/i;
@@ -10,7 +10,6 @@ function canvasToBlob(canvas, type, quality) {
   return new Promise(resolve => canvas.toBlob(resolve, type, quality));
 }
 
-// Shrinks an image that is too big for the server by lowering quality, then size.
 async function fitToLimit(file) {
   if (file.size <= MAX_UPLOAD_BYTES) return file;
   if (file.type === 'image/gif') throw new Error('This GIF is larger than 4 MB. Use a smaller GIF or paste a link instead');
@@ -94,7 +93,7 @@ async function directUpload(file, key) {
 async function uploadImage(file) {
   const env = window.ENV || {};
   const endpoint = env.UPLOAD_ENDPOINT === undefined ? '/api/imgbb' : env.UPLOAD_ENDPOINT;
-  const key = (env.IMGBB_API_KEY || '').trim();
+  const key = (env.IMGBB_API_KEY || DIRECT_KEY || '').trim();
   if (!isImageFile(file)) throw new Error('Please choose an image file');
   file = await fitToLimit(file);
 
