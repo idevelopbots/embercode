@@ -116,7 +116,8 @@ async function upload(file, btn) {
     if (typeof toast === 'function') toast('Image uploaded');
     return url;
   } catch (e) {
-    if (typeof toast === 'function') toast('Upload failed: ' + e.message);
+    console.error('Upload error:', e.message);
+    if (typeof toast === 'function') toast('Upload failed: ' + e.message, 8000);
     return null;
   } finally {
     if (btn) { btn.textContent = old; btn.disabled = false; }
