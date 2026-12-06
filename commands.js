@@ -17,6 +17,7 @@
 window.PERMISSIONS = [
   'Manage Server',
   'Manage Roles',
+  'Developer Access',
   'Manage Webhooks',
   'Manage Members',
   'Manage Assets',
@@ -25,32 +26,10 @@ window.PERMISSIONS = [
 
 window.COMMANDS = [
   // Manage Server
-  { name: '/settings', description: 'View and change bot settings for this server', permission: 'Manage Server' },
-  { name: '/prefix',   description: 'Set a custom prefix',                           permission: 'Manage Server' },
-  { name: '/logs',     description: 'Choose where bot logs are sent',                permission: 'Manage Server' },
+  { name: '/honeypot', description: 'Configure the honeypot', permission: 'Manage Server' },
+  { name: '/embed-insert',     description: 'Create a embed via JSON',                permission: 'Manage Server' },
 
-  // Manage Roles
-  { name: '/role add',    description: 'Give a role to a member',     permission: 'Manage Roles' },
-  { name: '/role remove', description: 'Remove a role from a member', permission: 'Manage Roles' },
-  { name: '/role create', description: 'Create a new role',           permission: 'Manage Roles' },
+  { name: '/premium',     description: 'Grant a server premium',                permission: 'Developer Access' },
+  { name: '/revoke-premium',     description: 'Take premium from a server',                permission: 'Developer Access' },
 
-  // Manage Webhooks
-  { name: '/webhook create', description: 'Create a webhook in a channel', permission: 'Manage Webhooks' },
-  { name: '/webhook list',   description: 'List all server webhooks',      permission: 'Manage Webhooks' },
-  { name: '/webhook delete', description: 'Delete a webhook',              permission: 'Manage Webhooks' },
-
-  // Manage Members
-  { name: '/kick',    description: 'Remove a member from the server', permission: 'Manage Members' },
-  { name: '/ban',     description: 'Ban a member from the server',    permission: 'Manage Members' },
-  { name: '/timeout', description: 'Temporarily mute a member',       permission: 'Manage Members' },
-
-  // Manage Assets
-  { name: '/emoji add',   description: 'Add a custom emoji',          permission: 'Manage Assets' },
-  { name: '/sticker add', description: 'Add a custom sticker',        permission: 'Manage Assets' },
-  { name: '/asset list',  description: 'List emojis and stickers',    permission: 'Manage Assets' },
-
-  // Manage Channels
-  { name: '/channel create', description: 'Create a new channel',          permission: 'Manage Channels' },
-  { name: '/channel lock',   description: 'Lock a channel for everyone',   permission: 'Manage Channels' },
-  { name: '/slowmode',       description: 'Set channel slowmode',          permission: 'Manage Channels' }
 ];
