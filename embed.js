@@ -1,6 +1,24 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=h=>parseInt(h.slice(1),16);
+
+/* ---------- Placeholders (preview only) ---------- */
+const PH_USER_ID='000000000000000000';
+const PH={
+  '{user.avatar}':'https://i.postimg.cc/NG9hfmbX/GSRP-(4).png',
+  '{user}':'<@'+PH_USER_ID+'>',
+  '{server.members}':'0',
+  '{server.name}':'Deploy Support',
+  '{server.boosts}':'67',
+  '{server.icon}':'https://i.postimg.cc/NG9hfmbX/GSRP-(4).png',
+  '{server.banner}':'https://i.postimg.cc/bY2Mj8NG/GSRP-(5).png'
+};
+const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+const subPH=v=>typeof v==='string'?v.replace(PH_RE,m=>PH[m])
+  :Array.isArray(v)?v.map(subPH)
+  :v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,subPH(x)]))
+  :v;
+
 /* ---------- Discord markdown ---------- */
 // Typed escape codes in ```ansi blocks become the real ESC character so the copied JSON works in Discord.
 const fixAnsi=s=>String(s).replace(/```ansi\n([\s\S]*?)```/g,(m,b)=>'```ansi\n'+b.replace(/\\u001b|\\x1b|\\033/gi,'\u001b')+'```');
@@ -64,7 +82,7 @@ function inl(t){
     .replace(/\\(&(?:lt|gt|amp|quot);|[^\sA-Za-z0-9&;\u0001])/g,(_,c)=>keep(c))
     .replace(/&lt;t:(-?\d+)(?::([tTdDfFsSR]))?&gt;/g,(m,n,s)=>{const r=fmtTs(+n,s);return r?keep(`<span class="mn tsm">${esc(r)}</span>`):m})
     .replace(/&lt;@&amp;(\d+)&gt;/g,()=>mn('@role'))
-    .replace(/&lt;@!?(\d+)&gt;/g,()=>mn('@user'))
+    .replace(/&lt;@!?(\d+)&gt;/g,(_,id)=>mn(id===PH_USER_ID?'@aeri':'@user'))
     .replace(/&lt;#(\d+)&gt;/g,()=>mn('#channel'))
     .replace(/&lt;\/([\w -]+):(\d+)&gt;/g,(_,n)=>mn('/'+n))
     .replace(/&lt;(a?):(\w+):(\d+)&gt;/g,(_,a,n,i)=>keep(`<img class="emo" style="width:1.375em;height:1.375em;vertical-align:middle;display:inline-block" alt=":${n}:" title=":${n}:" src="https://cdn.discordapp.com/emojis/${i}.${a?'gif':'png'}?size=48" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`))
@@ -167,7 +185,7 @@ function imgFail(el){
 }
 
 function classicPV(){
-  const e=classicJSON().embeds[0];
+  const e=subPH(classicJSON()).embeds[0];
   return`<div class="e" style="border-color:${C.color}">${e.author?`<div class="au">${e.author.icon_url?`${pimg(e.author.icon_url,'ic')}`:''}${esc(e.author.name)}</div>`:''}
   ${e.title?`<div class="ti">${e.url?`<a>${esc(e.title)}</a>`:esc(e.title)}</div>`:''}${e.description?`<div>${md(e.description)}</div>`:''}
   ${e.fields?`<div class="fs">${e.fields.map(f=>`<div class="${f.inline?'in':''}"><b>${esc(f.name)}</b>${md(f.value)}</div>`).join('')}</div>`:''}
@@ -335,7 +353,7 @@ function rc(c){switch(c.type){
   case 18:{const x=c.component;return`<div class="lb"><b>${esc(c.label)}</b>${c.description?`<small>${esc(c.description)}</small>`:''}${x.type===3?rSel(x):`<div class="sl${x.style===2?' tall':''}">${esc(x.placeholder||'')}</div>`}</div>`}
 }return''}
 function v2PV(){
-  const j=v2JSON();
+  const j=subPH(v2JSON());
   return V.mode==='msg'?`<div class="stackv">${j.components.map(rc).join('')||'<i>Add a component to start</i>'}</div>`
     :`<div class="md"><h4>${esc(j.title)}</h4>${j.components.map(rc).join('')||'<i>Add a label to start</i>'}</div>`;
 }
