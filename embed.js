@@ -149,7 +149,7 @@ function chk(label,val,cb){const l=document.createElement('label');l.className='
 function btn(label,cb,cls='mini'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=cb;return b}
 
 /* ---------- Classic ---------- */
-const C={title:'',description:'',url:'',color:'#8b8b92',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[]};
+const C={title:'',description:'',url:'',color:'#8b8b92',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
 function buildClassic(){
   const p=$('#classic');p.innerHTML='';const u=()=>upd();
   p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Supports Discord markdown, <t:UNIX:R> timestamps, mentions, custom emoji and ```lang code blocks. In ```ansi blocks type \\u001b[31m for the escape character.'),tf('Title URL',C.url,v=>{C.url=v;u()}),
@@ -165,6 +165,13 @@ function buildClassic(){
     c.append(hd,tf('Name',f.name,v=>{f.name=v;u()}),tf('Value',f.value,v=>{f.value=v;u()}),chk('Inline',f.inline,v=>{f.inline=v;u()}));fl.append(c)});};
   p.append(btn('Add field',()=>{if(C.fields.length>=25)return toast('Max 25 fields');C.fields.push({name:'',value:'',inline:false});draw();u()}));
   draw();
+  const bh=document.createElement('h3');bh.textContent='Buttons';p.append(bh);
+  const bl=document.createElement('div');p.append(bl);
+  const drawB=()=>{bl.innerHTML='';C.btns.forEach((b,i)=>{
+    const m=miniCard('Button '+(i+1),()=>{C.btns.splice(i,1);drawB();u()});
+    m.append(...editBtn(b,()=>{drawB();u()},u));bl.append(m)})};
+  p.append(btn('Add button',()=>{if(C.btns.length>=25)return toast('Max 25 buttons');C.btns.push(nb());drawB();u()}));
+  drawB();
 }
 function classicJSON(){
   const e={};if(C.title)e.title=C.title;if(C.description)e.description=fixAnsi(C.description);if(C.url)e.url=C.url;e.color=num(C.color);
@@ -173,7 +180,11 @@ function classicJSON(){
   if(C.th)e.thumbnail={url:C.th};if(C.img)e.image={url:C.img};
   const f=C.fields.filter(x=>x.name&&x.value);if(f.length)e.fields=f.map(x=>({name:x.name,value:fixAnsi(x.value),inline:x.inline}));
   if(C.ts)e.timestamp=new Date().toISOString();
-  return{embeds:[e]};
+  const out={embeds:[e]};
+  const bs=C.btns.map(gBtn).filter(Boolean),rows=[];
+  for(let i=0;i<bs.length;i+=5)rows.push({type:1,components:bs.slice(i,i+5)});
+  if(rows.length)out.components=rows;
+  return out;
 }
 /* ---------- Preview images ---------- */
 // no-referrer avoids hotlink blocking, and a failed load is retried (a fresh upload can take a moment to appear on the host).
@@ -185,12 +196,13 @@ function imgFail(el){
 }
 
 function classicPV(){
-  const e=subPH(classicJSON()).embeds[0];
+  const j=subPH(classicJSON()),e=j.embeds[0];
+  const rows=(j.components||[]).map(r=>`<div class="ar" style="margin-top:6px">${r.components.map(rBtn).join('')}</div>`).join('');
   return`<div class="e" style="border-color:${C.color}">${e.author?`<div class="au">${e.author.icon_url?`${pimg(e.author.icon_url,'ic')}`:''}${esc(e.author.name)}</div>`:''}
   ${e.title?`<div class="ti">${e.url?`<a>${esc(e.title)}</a>`:esc(e.title)}</div>`:''}${e.description?`<div>${md(e.description)}</div>`:''}
   ${e.fields?`<div class="fs">${e.fields.map(f=>`<div class="${f.inline?'in':''}"><b>${esc(f.name)}</b>${md(f.value)}</div>`).join('')}</div>`:''}
   ${e.image?`${pimg(e.image.url,'big')}`:''}${e.thumbnail?`${pimg(e.thumbnail.url,'th')}`:''}
-  ${e.footer?`<div class="ft">${e.footer.icon_url?`${pimg(e.footer.icon_url,'ic')}`:''}${esc(e.footer.text)}</div>`:''}</div>`;
+  ${e.footer?`<div class="ft">${e.footer.icon_url?`${pimg(e.footer.icon_url,'ic')}`:''}${esc(e.footer.text)}</div>`:''}</div>${rows}`;
 }
 
 /* ---------- Components v2 ---------- */
