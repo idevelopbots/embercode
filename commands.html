@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deploy | Commands</title><link rel="icon" href="https://i.ibb.co/d8QW6nn/GSRP-3.png">
+<title>Astra | Commands</title><link rel="icon" href="https://i.ibb.co/fz5ycpkr/797faa4a1f8b929133c51bac2536248d.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head>
 <body><canvas id="bg"></canvas>
-<nav><a class="brand" href="index.html"><img src="https://i.ibb.co/d8QW6nn/GSRP-3.png" alt="Deploy logo"><span>Deploy</span></a><div class="links"><a href="index.html">Home</a><a href="commands.html" class="active">Commands</a><a href="embed.html">Embed</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></nav>
+<nav><a class="brand" href="index.html"><img src="https://i.ibb.co/fz5ycpkr/797faa4a1f8b929133c51bac2536248d.webp" alt="Astra logo"><span>Astra</span></a><div class="links"><a href="index.html">Home</a><a href="commands.html" class="active">Commands</a><a href="embed.html">Embed</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></nav>
 <main class="page"><h1>Commands</h1><p class="sub">View every command, or choose a permission to filter the list.</p>
 <div class="picker" id="picker"><button id="pbtn" aria-haspopup="listbox"><span id="plabel"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="menu" id="menu" role="listbox"></div></div>
 <div class="cmds" id="cmds"></div></main>
@@ -16,7 +16,7 @@ const DATA={};
 (window.PERMISSIONS||[]).forEach(p=>DATA[p]=[]);
 (window.COMMANDS||[]).forEach(c=>(DATA[c.permission]=DATA[c.permission]||[]).push([c.name,c.description]));
 Object.keys(DATA).forEach(p=>{if(!DATA[p].length)delete DATA[p]});
-const lock='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a9a9b1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const lock='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const picker=document.getElementById('picker'),menu=document.getElementById('menu'),label=document.getElementById('plabel'),list=document.getElementById('cmds');
 const ALL='All Commands';
 function show(p){
