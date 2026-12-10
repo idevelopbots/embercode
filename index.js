@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 window.addEventListener('pageshow', e => e.persisted && document.body.classList.add('ready'));
 
-// Interactive grey gradient background
+// Interactive snow white gradient background
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -31,7 +31,7 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
   const blobs = Array.from({ length: 5 }, (_, i) => ({
     x: Math.random(), y: Math.random(), r: .35 + Math.random() * .25,
     sx: .0002 + Math.random() * .0003, sy: .0002 + Math.random() * .0003,
-    p: i * 1.7, a: .16 + Math.random() * .14
+    p: i * 1.7, a: .12 + Math.random() * .1
   }));
   const mouse = { x: w / 2, y: h / 2, tx: w / 2, ty: h / 2, vx: 0, vy: 0 };
   const trail = [];
@@ -39,22 +39,22 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
   addEventListener('pointermove', e => { mouse.tx = e.clientX; mouse.ty = e.clientY; });
   addEventListener('pointerdown', e => trail.push({ x: e.clientX, y: e.clientY, r: 0, life: 1 }));
 
-  const glow = (x, y, r, a, tone = 210) => {
+  // soft icy-blue glow on a snow white base
+  const glow = (x, y, r, a, rgb = '196,215,240') => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${tone},${tone},${tone + 6},${a})`);
-    g.addColorStop(1, `rgba(${tone},${tone},${tone + 6},0)`);
+    g.addColorStop(0, `rgba(${rgb},${a})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
 
   const frame = t => {
     const lg = ctx.createLinearGradient(0, 0, w, h);
-    lg.addColorStop(0, '#2c2c30'); lg.addColorStop(1, '#17171a');
+    lg.addColorStop(0, '#ffffff'); lg.addColorStop(1, '#eef2f8');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
 
     blobs.forEach(b => {
       const x = (.5 + Math.sin(t * b.sx + b.p) * .5) * w;
       const y = (.5 + Math.cos(t * b.sy + b.p) * .5) * h;
-      // blobs are gently pulled toward the cursor
       const dx = mouse.x - x, dy = mouse.y - y;
       glow(x + dx * .08, y + dy * .08, b.r * Math.max(w, h), b.a);
     });
@@ -64,9 +64,9 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
     mouse.vx *= .78; mouse.vy *= .78;
     mouse.x += mouse.vx; mouse.y += mouse.vy;
     const speed = Math.min(Math.hypot(mouse.x - px, mouse.y - py), 40);
-    glow(mouse.x, mouse.y, 260 + speed * 6, .34 + speed * .004, 225);
+    glow(mouse.x, mouse.y, 260 + speed * 6, .28 + speed * .004, '170,198,235');
 
-    trail.forEach(r => { r.r += 14; r.life *= .94; glow(r.x, r.y, r.r + 40, r.life * .3, 235); });
+    trail.forEach(r => { r.r += 14; r.life *= .94; glow(r.x, r.y, r.r + 40, r.life * .3, '150,185,230'); });
     while (trail.length && trail[0].life < .03) trail.shift();
 
     if (!reduce) requestAnimationFrame(frame);
