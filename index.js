@@ -101,9 +101,15 @@ window.addEventListener('pageshow', showPage);
   mouse.x = rocket.x = w * .5;
   mouse.y = rocket.y = h * .75;
   // gentle auto-flight until the mouse moves for the first time
-  let moved = false;
+  let moved = false, lastMove = 0;
+  // orbit state: when the rocket reaches a resting cursor it circles around it
+  const orbit = { on: false, theta: 0, r: 60, dir: 1 };
 
-  const aim = e => { moved = true; mouse.x = e.clientX; mouse.y = e.clientY; };
+  const aim = e => {
+    moved = true; lastMove = performance.now();
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    orbit.on = false;
+  };
   addEventListener('pointermove', aim);
   addEventListener('pointerdown', aim);
   addEventListener('mousemove', aim);
@@ -207,9 +213,30 @@ window.addEventListener('pageshow', showPage);
       mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
     }
 
-    rocket.vx += (mouse.x - rocket.x) * .02;
-    rocket.vy += (mouse.y - rocket.y) * .02;
-    rocket.vx *= .9; rocket.vy *= .9;
+    const dist = Math.hypot(mouse.x - rocket.x, mouse.y - rocket.y);
+    const idle = performance.now() - lastMove;
+
+    // start orbiting once the rocket has arrived and the cursor is resting
+    if (moved && !orbit.on && idle > 250 && dist < 110) {
+      orbit.on = true;
+      orbit.theta = Math.atan2(rocket.y - mouse.y, rocket.x - mouse.x);
+      orbit.r = Math.max(dist, 30);
+      // keep spinning the way the rocket is already travelling
+      const cross = (rocket.x - mouse.x) * rocket.vy - (rocket.y - mouse.y) * rocket.vx;
+      orbit.dir = cross >= 0 ? 1 : -1;
+    }
+
+    let tx0 = mouse.x, ty0 = mouse.y, k = .02;
+    if (orbit.on) {
+      orbit.r += (62 - orbit.r) * .05;
+      orbit.theta += orbit.dir * .05;
+      tx0 = mouse.x + Math.cos(orbit.theta) * orbit.r;
+      ty0 = mouse.y + Math.sin(orbit.theta) * orbit.r;
+      k = .09;
+    }
+    rocket.vx += (tx0 - rocket.x) * k;
+    rocket.vy += (ty0 - rocket.y) * k;
+    rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
     rocket.x += rocket.vx; rocket.y += rocket.vy;
 
     const speed = Math.hypot(rocket.vx, rocket.vy);
