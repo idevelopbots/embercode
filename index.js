@@ -31,6 +31,42 @@ function fixAssets() {
   t.src = LOGO;
 }
 
+// ---------- Announcement bar (edit the text here) ----------
+const ANNOUNCEMENT = {
+  text: 'Astra is live! Join our support server for updates, giveaways and help.',
+  linkText: 'Join now',
+  link: 'https://discord.gg/Ez2F9jaVTE',
+  icon: '\u2728',
+  enabled: true
+};
+
+function initAnnouncement() {
+  const nav = document.querySelector('nav');
+  if (!ANNOUNCEMENT.enabled || !nav || document.querySelector('.ann')) return;
+  try { if (sessionStorage.getItem('ann-closed') === ANNOUNCEMENT.text) return; } catch (e) {}
+  const bar = document.createElement('div');
+  bar.className = 'ann';
+  bar.setAttribute('role', 'status');
+  const ic = document.createElement('span'); ic.className = 'ann-ic'; ic.textContent = ANNOUNCEMENT.icon;
+  const tx = document.createElement('span'); tx.className = 'ann-tx'; tx.textContent = ANNOUNCEMENT.text;
+  bar.append(ic, tx);
+  if (ANNOUNCEMENT.link) {
+    const a = document.createElement('a');
+    a.className = 'ann-link'; a.href = ANNOUNCEMENT.link; a.textContent = ANNOUNCEMENT.linkText + ' \u2192';
+    a.target = '_blank'; a.rel = 'noopener';
+    bar.append(a);
+  }
+  const x = document.createElement('button');
+  x.className = 'ann-x'; x.type = 'button'; x.setAttribute('aria-label', 'Dismiss announcement'); x.textContent = '\u00d7';
+  x.onclick = () => {
+    bar.remove(); document.body.classList.remove('has-ann');
+    try { sessionStorage.setItem('ann-closed', ANNOUNCEMENT.text); } catch (e) {}
+  };
+  bar.append(x);
+  nav.insertAdjacentElement('afterend', bar);
+  document.body.classList.add('has-ann');
+}
+
 // ---------- Page fade-in and navigation ----------
 const showPage = () => {
   document.body.classList.remove('leaving');
@@ -39,6 +75,7 @@ const showPage = () => {
 
 function initNav() {
   fixAssets();
+  initAnnouncement();
   requestAnimationFrame(showPage);
   setTimeout(showPage, 600); // safety net so a page can never stay hidden
 
@@ -83,6 +120,8 @@ window.addEventListener('pageshow', showPage);
   const rocket = { x: 0, y: 0, vx: 0, vy: 0, ang: -Math.PI / 2, angv: 0, bank: 0 };
   const parts = [];
   const shooters = [];
+  const meteors = [];
+  const embers = [];
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -154,6 +193,56 @@ window.addEventListener('pageshow', showPage);
       ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
     });
     while (shooters.length && shooters[0].life <= 0) shooters.shift();
+
+    // occasional big meteors with fiery tails
+    if (!calm && meteors.length < 2 && Math.random() < .0012) {
+      const a = 2.25 + Math.random() * .45, v = 5 + Math.random() * 3.5;
+      meteors.push({
+        x: w * (.25 + Math.random() * .85), y: -60,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        r: 2.6 + Math.random() * 2.4, tail: 150 + Math.random() * 110, rot: Math.random() * 6
+      });
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    meteors.forEach(m => {
+      m.x += m.vx; m.y += m.vy; m.rot += .08;
+      const sp = Math.hypot(m.vx, m.vy), ux = m.vx / sp, uy = m.vy / sp;
+      const tx = m.x - ux * m.tail, ty = m.y - uy * m.tail;
+      // tail: wide soft glow + bright thin core
+      let g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      g.addColorStop(0, 'rgba(255,170,80,.55)'); g.addColorStop(.4, 'rgba(255,90,40,.18)'); g.addColorStop(1, 'rgba(255,60,20,0)');
+      ctx.fillStyle = g;
+      const nx = -uy * m.r * 1.5, ny = ux * m.r * 1.5;
+      ctx.beginPath(); ctx.moveTo(m.x + nx, m.y + ny); ctx.lineTo(tx, ty); ctx.lineTo(m.x - nx, m.y - ny); ctx.closePath(); ctx.fill();
+      g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      g.addColorStop(0, 'rgba(255,245,220,.95)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = m.r * .7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - ux * m.tail * .7, m.y - uy * m.tail * .7); ctx.stroke();
+      // head glow
+      g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 5);
+      g.addColorStop(0, 'rgba(255,230,180,.85)'); g.addColorStop(.4, 'rgba(255,140,60,.3)'); g.addColorStop(1, 'rgba(255,100,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 5, 0, 6.28); ctx.fill();
+      // rocky core (slightly irregular)
+      ctx.fillStyle = '#fff3dc'; ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const an = m.rot + i * .8976, rr = m.r * (.85 + .3 * Math.sin(i * 2.3 + m.rot));
+        i ? ctx.lineTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr) : ctx.moveTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr);
+      }
+      ctx.closePath(); ctx.fill();
+      // embers
+      if (Math.random() < .45) embers.push({ x: m.x, y: m.y, vx: -ux * .6 + (Math.random() - .5) * 1.2, vy: -uy * .6 + (Math.random() - .5) * 1.2, life: 1 });
+    });
+    embers.forEach(e => {
+      e.x += e.vx; e.y += e.vy; e.life -= .025;
+      ctx.fillStyle = `rgba(255,170,90,${Math.max(e.life, 0) * .8})`;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 1.1, 0, 6.28); ctx.fill();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    while (embers.length && embers[0].life <= 0) embers.shift();
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      if (m.x < -350 || m.y > h + 350) meteors.splice(i, 1);
+    }
   };
 
   const drawRocket = (flame, bank, t) => {
