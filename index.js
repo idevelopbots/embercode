@@ -1,19 +1,69 @@
-// Page fade-in and smooth page transitions
-document.addEventListener('DOMContentLoaded', () => {
-  requestAnimationFrame(() => document.body.classList.add('ready'));
+// ---------- Logo / favicon (single source of truth) ----------
+const LOGO = 'https://i.ibb.co/ycQ0PNng/GSRP-1000-x-1000-px-3.png';
+// Shown if the hosted logo ever fails to load
+const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#0b1030"/>' +
+  '<path d="M32 10c8 7 10 18 8 30H24c-2-12 0-23 8-30z" fill="#fff"/><circle cx="32" cy="27" r="4" fill="#4cc9f0"/>' +
+  '<path d="M24 40l-7 9 8-3zM40 40l7 9-8-3z" fill="#e5484d"/><path d="M28 42h8l-4 12z" fill="#ffb347"/></svg>');
+
+function setFavicon(href) {
+  document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
+  [['icon', 'image/png'], ['apple-touch-icon', '']].forEach(([rel, type]) => {
+    const l = document.createElement('link');
+    l.rel = rel; if (type && !href.startsWith('data:')) l.type = type;
+    if (href.startsWith('data:image/svg')) l.type = 'image/svg+xml';
+    l.href = href;
+    document.head.appendChild(l);
+  });
+}
+
+function fixAssets() {
+  document.querySelectorAll('.brand img').forEach(img => {
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { img.onerror = null; img.src = FALLBACK; setFavicon(FALLBACK); };
+    img.src = LOGO;
+  });
+  setFavicon(LOGO);
+  // verify the logo loads; otherwise use the fallback for the favicon too
+  const t = new Image();
+  t.referrerPolicy = 'no-referrer';
+  t.onerror = () => setFavicon(FALLBACK);
+  t.src = LOGO;
+}
+
+// ---------- Page fade-in and navigation ----------
+const showPage = () => {
+  document.body.classList.remove('leaving');
+  document.body.classList.add('ready');
+};
+
+function initNav() {
+  fixAssets();
+  requestAnimationFrame(showPage);
+  setTimeout(showPage, 600); // safety net so a page can never stay hidden
+
+  const here = location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('a[href]').forEach(a => {
     const href = a.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('http') || a.target === '_blank') return;
+    if (!href || href.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(href) || a.target === '_blank') return;
     a.addEventListener('click', e => {
+      // let ctrl/cmd/shift/middle clicks behave normally
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const file = href.split('#')[0].split('?')[0];
+      if (file === here || (here === '' && file === 'index.html')) { e.preventDefault(); return; } // already here
       e.preventDefault();
       document.body.classList.add('leaving');
-      setTimeout(() => (location.href = href), 250);
+      setTimeout(() => { location.href = href; }, 250);
     });
   });
-});
-window.addEventListener('pageshow', e => e.persisted && document.body.classList.add('ready'));
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNav);
+else initNav();
 
-// Space background with a rocket that follows the mouse
+// Back/forward button: always restore a visible page
+window.addEventListener('pageshow', showPage);
+
+// ---------- Space background with a rocket that follows the mouse ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -25,7 +75,8 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
   document.body.appendChild(rc);
   const rx = rc.getContext('2d');
 
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // reduced motion calms the sky only; the rocket always follows the mouse
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let w, h, dpr, stars = [];
 
   const mouse = { x: 0, y: 0 };
@@ -47,15 +98,16 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
   };
   resize(); addEventListener('resize', resize);
 
-  mouse.x = rocket.x = w / 2;
-  mouse.y = rocket.y = h * .6;
+  mouse.x = rocket.x = w * .5;
+  mouse.y = rocket.y = h * .75;
+  // gentle auto-flight until the mouse moves for the first time
+  let moved = false;
 
-  addEventListener('pointermove', e => {
-    mouse.x = e.clientX; mouse.y = e.clientY;
-    if (reduce) drawStatic();
-  });
+  const aim = e => { moved = true; mouse.x = e.clientX; mouse.y = e.clientY; };
+  addEventListener('pointermove', aim);
+  addEventListener('pointerdown', aim);
+  addEventListener('mousemove', aim);
 
-  // nebula glows
   const glow = (x, y, r, rgb, a) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(${rgb},${a})`);
@@ -73,41 +125,39 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
     glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '40,110,210', .14);
     glow(w * .55, h * .95, m * .4, '190,70,160', .09);
 
-    const ox = (mouse.x - w / 2), oy = (mouse.y - h / 2);
+    const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
     stars.forEach(s => {
-      if (!reduce) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
+      if (!calm) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
-      const tw = reduce ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
+      const tw = calm ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
       ctx.globalAlpha = tw * (.35 + s.z * .65);
       ctx.fillStyle = s.z > .85 ? '#cfe0ff' : '#ffffff';
       ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
     });
     ctx.globalAlpha = 1;
 
-    // shooting stars
-    if (!reduce && Math.random() < .004) {
+    if (!calm && Math.random() < .004) {
       const a = .5 + Math.random() * .3;
       shooters.push({ x: Math.random() * w, y: Math.random() * h * .5, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, life: 1 });
     }
     shooters.forEach(s => {
       s.x += s.vx; s.y += s.vy; s.life -= .018;
       const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 9, s.y - s.vy * 9);
-      g.addColorStop(0, `rgba(255,255,255,${s.life})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, `rgba(255,255,255,${Math.max(s.life, 0)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.strokeStyle = g; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
     });
     while (shooters.length && shooters[0].life <= 0) shooters.shift();
   };
 
-  const drawRocket = (flame) => {
+  const drawRocket = flame => {
     rx.clearRect(0, 0, w, h);
 
-    // exhaust particles
     parts.forEach(p => {
       p.x += p.vx; p.y += p.vy; p.life -= .035; p.r *= .97;
       rx.globalAlpha = Math.max(p.life, 0) * .8;
       rx.fillStyle = p.life > .55 ? '#ffd166' : p.life > .3 ? '#ff7a3d' : '#8a93b5';
-      rx.beginPath(); rx.arc(p.x, p.y, p.r, 0, 6.28); rx.fill();
+      rx.beginPath(); rx.arc(p.x, p.y, Math.max(p.r, .1), 0, 6.28); rx.fill();
     });
     rx.globalAlpha = 1;
     while (parts.length && parts[0].life <= 0) parts.shift();
@@ -117,19 +167,16 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
     rx.rotate(rocket.ang + Math.PI / 2);
     rx.scale(1.15, 1.15);
 
-    // flame
-    const len = 10 + flame * 26 + (reduce ? 0 : Math.random() * 5);
+    const len = 10 + flame * 26 + Math.random() * 5;
     const fg = rx.createLinearGradient(0, 16, 0, 16 + len);
     fg.addColorStop(0, '#fff7d6'); fg.addColorStop(.35, '#ffb347'); fg.addColorStop(1, 'rgba(255,90,40,0)');
     rx.fillStyle = fg;
     rx.beginPath(); rx.moveTo(-5, 16); rx.quadraticCurveTo(0, 16 + len * 1.1, 5, 16); rx.closePath(); rx.fill();
 
-    // fins
     rx.fillStyle = '#e5484d';
     rx.beginPath(); rx.moveTo(-7, 4); rx.lineTo(-16, 20); rx.lineTo(-7, 15); rx.closePath(); rx.fill();
     rx.beginPath(); rx.moveTo(7, 4); rx.lineTo(16, 20); rx.lineTo(7, 15); rx.closePath(); rx.fill();
 
-    // body
     const bg = rx.createLinearGradient(-9, 0, 9, 0);
     bg.addColorStop(0, '#c9d2e6'); bg.addColorStop(.45, '#ffffff'); bg.addColorStop(1, '#a9b4cc');
     rx.fillStyle = bg;
@@ -137,46 +184,41 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
     rx.bezierCurveTo(10, -14, 9.5, 8, 7.5, 16); rx.lineTo(-7.5, 16);
     rx.bezierCurveTo(-9.5, 8, -10, -14, 0, -26); rx.closePath(); rx.fill();
 
-    // nose cone
     rx.fillStyle = '#e5484d';
     rx.beginPath(); rx.moveTo(0, -26);
     rx.bezierCurveTo(5, -21, 7, -17, 7.8, -13); rx.lineTo(-7.8, -13);
     rx.bezierCurveTo(-7, -17, -5, -21, 0, -26); rx.closePath(); rx.fill();
 
-    // window
     rx.fillStyle = '#4cc9f0'; rx.strokeStyle = '#8a93b5'; rx.lineWidth = 1.6;
     rx.beginPath(); rx.arc(0, -3, 4.2, 0, 6.28); rx.fill(); rx.stroke();
     rx.fillStyle = 'rgba(255,255,255,.7)';
     rx.beginPath(); rx.arc(-1.3, -4.3, 1.1, 0, 6.28); rx.fill();
 
-    // nozzle
     rx.fillStyle = '#5b6483'; rx.fillRect(-4.5, 15, 9, 3);
     rx.restore();
   };
 
-  function drawStatic() {
-    rocket.x = mouse.x; rocket.y = mouse.y;
-    drawRocket(0);
-  }
-
   const frame = t => {
     drawSky(t);
 
-    // rocket chases the cursor
-    rocket.vx += (mouse.x - rocket.x) * .018;
-    rocket.vy += (mouse.y - rocket.y) * .018;
+    // before the mouse moves, drift in a lazy circle so it's obvious it flies
+    if (!moved) {
+      mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
+      mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
+    }
+
+    rocket.vx += (mouse.x - rocket.x) * .02;
+    rocket.vy += (mouse.y - rocket.y) * .02;
     rocket.vx *= .9; rocket.vy *= .9;
     rocket.x += rocket.vx; rocket.y += rocket.vy;
 
     const speed = Math.hypot(rocket.vx, rocket.vy);
     if (speed > .35) {
-      const target = Math.atan2(rocket.vy, rocket.vx);
-      let d = target - rocket.ang;
+      let d = Math.atan2(rocket.vy, rocket.vx) - rocket.ang;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       rocket.ang += d * .14;
     }
 
-    // exhaust from the tail
     const tx = rocket.x - Math.cos(rocket.ang) * 22, ty = rocket.y - Math.sin(rocket.ang) * 22;
     const f = Math.min(speed / 14, 1);
     for (let i = 0; i < 2; i++) {
@@ -192,7 +234,5 @@ window.addEventListener('pageshow', e => e.persisted && document.body.classList.
     drawRocket(f);
     requestAnimationFrame(frame);
   };
-
-  if (reduce) { drawSky(0); drawStatic(); } else requestAnimationFrame(frame);
-  addEventListener('resize', () => { if (reduce) { drawSky(0); drawStatic(); } });
+  requestAnimationFrame(frame);
 })();
