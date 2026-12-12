@@ -160,6 +160,76 @@ window.addEventListener('pageshow', showPage);
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
 
+  // ---- click supernova (drawn in the starry background): flash, spikes, shockwave rings and flying debris ----
+  const novas = [];
+  const boom = (x, y) => {
+    const ps = Array.from({ length: 44 }, () => {
+      const a = Math.random() * 6.283, v = 1.5 + Math.random() * 5.5;
+      return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: .014 + Math.random() * .016, r: .8 + Math.random() * 1.6 };
+    });
+    novas.push({ x, y, age: 0, ps, rot: Math.random() * .8 });
+    if (novas.length > 12) novas.shift();
+  };
+  addEventListener('pointerdown', e => boom(e.clientX, e.clientY));
+
+  const drawNovas = () => {
+    if (!novas.length) return;
+    ctx.globalCompositeOperation = 'lighter';
+    novas.forEach(n => {
+      n.age++;
+      const a = n.age, T = a / 70;
+      let g;
+
+      // lingering nebula glow
+      const ga = Math.max(0, 1 - T) * .35;
+      if (ga > 0) {
+        g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 75);
+        g.addColorStop(0, `rgba(170,190,255,${ga})`); g.addColorStop(.5, `rgba(140,90,230,${ga * .4})`); g.addColorStop(1, 'rgba(120,80,220,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, 75, 0, 6.28); ctx.fill();
+      }
+
+      // blinding core flash
+      if (a < 22) {
+        const f = 1 - a / 22, r = 12 + a * 2.4;
+        g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
+        g.addColorStop(0, `rgba(255,255,255,${f})`); g.addColorStop(.35, `rgba(190,215,255,${f * .6})`); g.addColorStop(1, 'rgba(120,150,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.fill();
+      }
+
+      // diffraction spikes
+      if (a < 42) {
+        const f = 1 - a / 42, len = 16 + a * 3.4;
+        ctx.strokeStyle = `rgba(255,245,230,${f * .85})`; ctx.lineCap = 'round'; ctx.lineWidth = 1.8 * f + .4;
+        for (let i = 0; i < 4; i++) {
+          const an = n.rot + i * Math.PI / 4, L = i % 2 ? len * .5 : len;
+          ctx.beginPath();
+          ctx.moveTo(n.x - Math.cos(an) * L, n.y - Math.sin(an) * L);
+          ctx.lineTo(n.x + Math.cos(an) * L, n.y + Math.sin(an) * L); ctx.stroke();
+        }
+      }
+
+      // shockwave rings (blue-white, then orange)
+      [[a, '180,210,255', 90], [a - 5, '190,160,255', 75]].forEach(([age, col, R]) => {
+        if (age <= 0 || age > 60) return;
+        const k = age / 60, r = R * (1 - (1 - k) * (1 - k));
+        ctx.strokeStyle = `rgba(${col},${(1 - k) * .8})`; ctx.lineWidth = 3.2 * (1 - k) + .5;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.stroke();
+      });
+
+      // debris
+      n.ps.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy *= .95; p.life -= p.d;
+        if (p.life <= 0) return;
+        const col = p.life > .7 ? '255,255,255' : p.life > .4 ? '200,220,255' : p.life > .2 ? '150,170,255' : '110,100,220';
+        ctx.strokeStyle = `rgba(${col},${p.life})`; ctx.lineWidth = p.r;
+        ctx.beginPath(); ctx.moveTo(p.x - p.vx * 2, p.y - p.vy * 2); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.fillStyle = `rgba(${col},${p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.28); ctx.fill();
+      });
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = novas.length - 1; i >= 0; i--) if (novas[i].age > 90) novas.splice(i, 1);
+  };
+
   const drawSky = t => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
     lg.addColorStop(0, '#03040b'); lg.addColorStop(.6, '#080c22'); lg.addColorStop(1, '#120c2e');
@@ -243,80 +313,12 @@ window.addEventListener('pageshow', showPage);
       const m = meteors[i];
       if (m.x < -350 || m.y > h + 350) meteors.splice(i, 1);
     }
-  };
 
-  // ---- click supernova: flash, spikes, shockwave rings and flying debris ----
-  const novas = [];
-  const boom = (x, y) => {
-    const ps = Array.from({ length: 44 }, () => {
-      const a = Math.random() * 6.283, v = 1.5 + Math.random() * 5.5;
-      return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: .014 + Math.random() * .016, r: .8 + Math.random() * 1.6 };
-    });
-    novas.push({ x, y, age: 0, ps, rot: Math.random() * .8 });
-    if (novas.length > 12) novas.shift();
-  };
-  addEventListener('pointerdown', e => boom(e.clientX, e.clientY));
-
-  const drawNovas = () => {
-    if (!novas.length) return;
-    rx.globalCompositeOperation = 'lighter';
-    novas.forEach(n => {
-      n.age++;
-      const a = n.age, T = a / 70;
-      let g;
-
-      // lingering nebula glow
-      const ga = Math.max(0, 1 - T) * .35;
-      if (ga > 0) {
-        g = rx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 75);
-        g.addColorStop(0, `rgba(170,190,255,${ga})`); g.addColorStop(.5, `rgba(140,90,230,${ga * .4})`); g.addColorStop(1, 'rgba(120,80,220,0)');
-        rx.fillStyle = g; rx.beginPath(); rx.arc(n.x, n.y, 75, 0, 6.28); rx.fill();
-      }
-
-      // blinding core flash
-      if (a < 22) {
-        const f = 1 - a / 22, r = 12 + a * 2.4;
-        g = rx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
-        g.addColorStop(0, `rgba(255,255,255,${f})`); g.addColorStop(.35, `rgba(255,225,160,${f * .6})`); g.addColorStop(1, 'rgba(255,140,60,0)');
-        rx.fillStyle = g; rx.beginPath(); rx.arc(n.x, n.y, r, 0, 6.28); rx.fill();
-      }
-
-      // diffraction spikes
-      if (a < 42) {
-        const f = 1 - a / 42, len = 16 + a * 3.4;
-        rx.strokeStyle = `rgba(255,245,230,${f * .85})`; rx.lineCap = 'round'; rx.lineWidth = 1.8 * f + .4;
-        for (let i = 0; i < 4; i++) {
-          const an = n.rot + i * Math.PI / 4, L = i % 2 ? len * .5 : len;
-          rx.beginPath();
-          rx.moveTo(n.x - Math.cos(an) * L, n.y - Math.sin(an) * L);
-          rx.lineTo(n.x + Math.cos(an) * L, n.y + Math.sin(an) * L); rx.stroke();
-        }
-      }
-
-      // shockwave rings (blue-white, then orange)
-      [[a, '180,210,255', 90], [a - 5, '255,160,80', 75]].forEach(([age, col, R]) => {
-        if (age <= 0 || age > 60) return;
-        const k = age / 60, r = R * (1 - (1 - k) * (1 - k));
-        rx.strokeStyle = `rgba(${col},${(1 - k) * .8})`; rx.lineWidth = 3.2 * (1 - k) + .5;
-        rx.beginPath(); rx.arc(n.x, n.y, r, 0, 6.28); rx.stroke();
-      });
-
-      // debris
-      n.ps.forEach(p => {
-        p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy *= .95; p.life -= p.d;
-        if (p.life <= 0) return;
-        const col = p.life > .7 ? '255,250,235' : p.life > .4 ? '255,200,110' : p.life > .2 ? '255,110,50' : '200,50,60';
-        rx.strokeStyle = `rgba(${col},${p.life})`; rx.lineWidth = p.r;
-        rx.beginPath(); rx.moveTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); rx.lineTo(p.x, p.y); rx.stroke();
-      });
-    });
-    rx.globalCompositeOperation = 'source-over';
-    for (let i = novas.length - 1; i >= 0; i--) if (novas[i].age > 90) novas.splice(i, 1);
+    drawNovas();
   };
 
   const drawRocket = (flame, bank, t) => {
     rx.clearRect(0, 0, w, h);
-    drawNovas();
 
     // smoke (normal blending), then fire and sparks (additive)
     parts.forEach(p => {
