@@ -33,8 +33,8 @@ function fixAssets() {
 
 // ---------- Announcement bar (edit the text here) ----------
 const ANNOUNCEMENT = {
-  text: 'Astra is live! Join our support server for updates, giveaways and help.',
-  linkText: 'Join now',
+  text: 'Astra is undergoing maintenance soon.',
+  linkText: 'Know why',
   link: 'https://discord.gg/Ez2F9jaVTE',
   icon: '\u2728',
   enabled: true
