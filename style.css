@@ -69,3 +69,15 @@ body .dz{border-color:rgba(160,180,255,.35)}
 body .dz.over{background:rgba(255,255,255,.08);border-color:#8fa0ff;color:#fff}
 body pre.json{background:rgba(5,8,20,.7);color:#cdd5ee}
 body #toast{background:#fff;color:#0a0d1e}
+
+/* ---- Announcement bar (sits under the nav) ---- */
+.ann{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:min(960px,calc(100% - 28px));z-index:9;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 40px 8px 16px;border-radius:16px;font-size:.88rem;font-weight:600;color:#eef1fb;background:linear-gradient(110deg,rgba(80,60,200,.55),rgba(40,100,210,.5) 50%,rgba(150,60,170,.5));background-size:200% 100%;animation:annShift 8s ease-in-out infinite alternate;border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+@keyframes annShift{to{background-position:100% 0}}
+.ann-tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ann-link{flex:none;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;transition:background .2s}
+.ann-link:hover{background:rgba(255,255,255,.28)}
+.ann-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:none;color:#cfd6ee;font-size:1.2rem;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+.ann-x:hover{background:rgba(255,255,255,.15);color:#fff}
+body.has-ann main.page,body.has-ann .hero,body.has-ann .wide{padding-top:160px}
+body.has-ann .stick{top:150px}
+@media(max-width:620px){.ann{font-size:.78rem;padding:7px 36px 7px 12px;gap:8px}.ann-tx{white-space:normal}}
