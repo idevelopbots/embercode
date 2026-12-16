@@ -486,6 +486,13 @@ window.addEventListener('pageshow', showPage);
     const key = new THREE.DirectionalLight(0xff86d7, 1.3); key.position.set(-6, 8, 10); scene.add(key);
     const rim = new THREE.DirectionalLight(0x9ad0ff, .9); rim.position.set(8, -2, -6); scene.add(rim);
 
+    // drifting stardust so the giant seems to glide through open space
+    const N = 360, dpos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
+    const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffc2ee, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
+    let dustDir = 1;
+
     // materials
     const pearl = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .55, roughness: .35 });
     const rose  = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .7, roughness: .3, emissive: 0x40102f });
@@ -515,9 +522,26 @@ window.addEventListener('pageshow', showPage);
     // head: round brick with a stud on top
     const head = new THREE.Group(); head.position.y = 3.2; torso.add(head);
     add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), pearl, 0, 0, 0, head);
-    stud(.3, .22, pearl, 0, .71, 0, head);
-    box(.22, .3, .1, glowP, -.3, .1, .82, head);                              // eyes
-    box(.22, .3, .1, glowP, .3, .1, .82, head);
+    // original radiant crown: a fan of chunky blades on a band, with a floating gem
+    const crown = new THREE.Group(); crown.position.y = .55; head.add(crown);
+    add(new THREE.CylinderGeometry(.95, .95, .25, 16), rose, 0, 0, 0, crown);
+    for (let i = 0; i < 7; i++) {
+      const a = (i - 3) * .42, len = 1.1 + (i === 3 ? .7 : 0) - Math.abs(i - 3) * .08;
+      const blade = box(.26, len, .22, i % 2 ? pearl : rose, Math.sin(a) * 1.0, Math.cos(a) * (.9 + len / 2) - .3, 0, crown);
+      blade.rotation.z = -a;
+    }
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.4), glowW); gem.position.set(0, 2.9, 0); crown.add(gem);
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd0f2 });                // glowing eyes
+    [-1, 1].forEach(sd => box(.26, .32, .12, eyeM, sd * .3, .1, .83, head));
+    const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+    const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gg.addColorStop(0, 'rgba(255,230,248,1)'); gg.addColorStop(.35, 'rgba(255,134,215,.55)'); gg.addColorStop(1, 'rgba(255,134,215,0)');
+    gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
+    const glowTex = new THREE.CanvasTexture(gc);
+    const mkGlow = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    const eyeGlows = [-1, 1].map(sd => { const sp = mkGlow(); sp.scale.set(1.5, 1.5, 1); sp.position.set(sd * .3, .1, 1.0); head.add(sp); return sp; });
+    const eyeLight = new THREE.PointLight(0xff86d7, 1.6, 18); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
+    const coreGlow = mkGlow(); coreGlow.scale.set(3.6, 3.6, 1); coreGlow.position.set(0, 1.5, 1.1); torso.add(coreGlow);
     box(.55, .09, .08, glowP, 0, -.3, .8, head);                              // mouth
 
     // halo rings made of chunky facets
@@ -588,6 +612,16 @@ window.addEventListener('pageshow', showPage);
       pivot.rotation.y = Math.sin(t * .00035) * .65 + .15 * g.dir;
       pivot.rotation.x = Math.sin(t * .0005) * .25;
       rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
+      const pu = 1 + Math.sin(t * .004) * .12;                       // eyes and core pulse
+      eyeGlows.forEach(e => e.scale.set(1.5 * pu, 1.5 * pu, 1)); coreGlow.scale.set(3.6 * pu, 3.6 * pu, 1);
+      gem.rotation.y += dt * .8; gem.position.y = 2.9 + Math.sin(t * .0015) * .12;
+      if (g.active) dustDir = g.dir;
+      for (let i = 0; i < N; i++) {                                  // stardust streams past, nearer = faster
+        const z = dpos[i * 3 + 2];
+        dpos[i * 3] -= dustDir * 2.5 * ((70 + z) / 60) * (g.active ? 1 : .3) * dt;
+        if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
+      }
+      dgeo.attributes.position.needsUpdate = true;
 
       // fluid motion: a slow wave runs down the body, each part following a beat behind the last
       const ph = t * .0016;
