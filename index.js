@@ -1,5 +1,5 @@
 // ---------- Logo / favicon (single source of truth) ----------
-const LOGO = 'https://i.ibb.co/ycQ0PNng/GSRP-1000-x-1000-px-3.png';
+const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
 // Shown if the hosted logo ever fails to load (a pink star)
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2a0b26"/>' +
@@ -24,6 +24,7 @@ function fixAssets() {
     img.src = LOGO;
   });
   setFavicon(LOGO);
+  // verify the logo loads; otherwise use the fallback for the favicon too
   const t = new Image();
   t.referrerPolicy = 'no-referrer';
   t.onerror = () => setFavicon(FALLBACK);
@@ -76,16 +77,17 @@ function initNav() {
   fixAssets();
   initAnnouncement();
   requestAnimationFrame(showPage);
-  setTimeout(showPage, 600);
+  setTimeout(showPage, 600); // safety net so a page can never stay hidden
 
   const here = location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('a[href]').forEach(a => {
     const href = a.getAttribute('href');
     if (!href || href.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(href) || a.target === '_blank') return;
     a.addEventListener('click', e => {
+      // let ctrl/cmd/shift/middle clicks behave normally
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const file = href.split('#')[0].split('?')[0];
-      if (file === here || (here === '' && file === 'index.html')) { e.preventDefault(); return; }
+      if (file === here || (here === '' && file === 'index.html')) { e.preventDefault(); return; } // already here
       e.preventDefault();
       document.body.classList.add('leaving');
       setTimeout(() => { location.href = href; }, 250);
@@ -95,6 +97,7 @@ function initNav() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNav);
 else initNav();
 
+// Back/forward button: always restore a visible page
 window.addEventListener('pageshow', showPage);
 
 // ---------- Pink space background with a flying star that follows the mouse ----------
@@ -109,6 +112,7 @@ window.addEventListener('pageshow', showPage);
   document.body.appendChild(rc);
   const rx = rc.getContext('2d');
 
+  // reduced motion calms the sky only; the star always follows the mouse
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let w, h, dpr, stars = [];
 
@@ -136,7 +140,9 @@ window.addEventListener('pageshow', showPage);
 
   mouse.x = rocket.x = w * .5;
   mouse.y = rocket.y = h * .75;
+  // gentle auto-flight until the mouse moves for the first time
   let moved = false, lastMove = 0;
+  // orbit state: when the star reaches a resting cursor it circles around it
   const orbit = { on: false, theta: 0, r: 60, dir: 1 };
 
   const aim = e => {
@@ -155,7 +161,7 @@ window.addEventListener('pageshow', showPage);
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
 
-  // rounded 5-point star path
+  // 5-point star path
   const starPath = (g, R, r, rot = 0) => {
     g.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -166,7 +172,7 @@ window.addEventListener('pageshow', showPage);
     g.closePath();
   };
 
-  // ---- click supernova (pink) ----
+  // ---- click supernova (pink): flash, spikes, shockwave rings and flying debris ----
   const novas = [];
   const boom = (x, y) => {
     const ps = Array.from({ length: 44 }, () => {
@@ -186,6 +192,7 @@ window.addEventListener('pageshow', showPage);
       const a = n.age, T = a / 70;
       let g;
 
+      // lingering nebula glow
       const ga = Math.max(0, 1 - T) * .35;
       if (ga > 0) {
         g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 75);
@@ -193,6 +200,7 @@ window.addEventListener('pageshow', showPage);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, 75, 0, 6.28); ctx.fill();
       }
 
+      // blinding core flash
       if (a < 22) {
         const f = 1 - a / 22, r = 12 + a * 2.4;
         g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
@@ -200,6 +208,7 @@ window.addEventListener('pageshow', showPage);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.fill();
       }
 
+      // diffraction spikes
       if (a < 42) {
         const f = 1 - a / 42, len = 16 + a * 3.4;
         ctx.strokeStyle = `rgba(255,240,250,${f * .85})`; ctx.lineCap = 'round'; ctx.lineWidth = 1.8 * f + .4;
@@ -211,6 +220,7 @@ window.addEventListener('pageshow', showPage);
         }
       }
 
+      // shockwave rings
       [[a, '255,190,235', 90], [a - 5, '255,134,215', 75]].forEach(([age, col, R]) => {
         if (age <= 0 || age > 60) return;
         const k = age / 60, r = R * (1 - (1 - k) * (1 - k));
@@ -218,6 +228,7 @@ window.addEventListener('pageshow', showPage);
         ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.stroke();
       });
 
+      // debris
       n.ps.forEach(p => {
         p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy *= .95; p.life -= p.d;
         if (p.life <= 0) return;
@@ -279,6 +290,7 @@ window.addEventListener('pageshow', showPage);
       m.x += m.vx; m.y += m.vy; m.rot += .08;
       const sp = Math.hypot(m.vx, m.vy), ux = m.vx / sp, uy = m.vy / sp;
       const tx = m.x - ux * m.tail, ty = m.y - uy * m.tail;
+      // tail: wide soft glow + bright thin core
       let g = ctx.createLinearGradient(m.x, m.y, tx, ty);
       g.addColorStop(0, 'rgba(255,170,230,.55)'); g.addColorStop(.4, 'rgba(255,100,200,.18)'); g.addColorStop(1, 'rgba(214,60,170,0)');
       ctx.fillStyle = g;
@@ -288,15 +300,18 @@ window.addEventListener('pageshow', showPage);
       g.addColorStop(0, 'rgba(255,245,252,.95)'); g.addColorStop(1, 'rgba(255,170,230,0)');
       ctx.strokeStyle = g; ctx.lineWidth = m.r * .7; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - ux * m.tail * .7, m.y - uy * m.tail * .7); ctx.stroke();
+      // head glow
       g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 5);
       g.addColorStop(0, 'rgba(255,225,245,.85)'); g.addColorStop(.4, 'rgba(255,134,215,.3)'); g.addColorStop(1, 'rgba(255,100,200,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 5, 0, 6.28); ctx.fill();
+      // core (slightly irregular)
       ctx.fillStyle = '#fff0fa'; ctx.beginPath();
       for (let i = 0; i < 7; i++) {
         const an = m.rot + i * .8976, rr = m.r * (.85 + .3 * Math.sin(i * 2.3 + m.rot));
         i ? ctx.lineTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr) : ctx.moveTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr);
       }
       ctx.closePath(); ctx.fill();
+      // embers
       if (Math.random() < .45) embers.push({ x: m.x, y: m.y, vx: -ux * .6 + (Math.random() - .5) * 1.2, vy: -uy * .6 + (Math.random() - .5) * 1.2, life: 1 });
     });
     embers.forEach(e => {
@@ -380,6 +395,7 @@ window.addEventListener('pageshow', showPage);
   const frame = t => {
     drawSky(t);
 
+    // before the mouse moves, drift in a lazy circle so it's obvious it flies
     if (!moved) {
       mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
       mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
@@ -388,6 +404,7 @@ window.addEventListener('pageshow', showPage);
     const dist = Math.hypot(mouse.x - rocket.x, mouse.y - rocket.y);
     const idle = performance.now() - lastMove;
 
+    // start orbiting once the star has arrived and the cursor is resting
     if (moved && !orbit.on && idle > 250 && dist < 110) {
       orbit.on = true;
       orbit.theta = Math.atan2(rocket.y - mouse.y, rocket.x - mouse.x);
