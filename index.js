@@ -100,7 +100,7 @@ else initNav();
 // Back/forward button: always restore a visible page
 window.addEventListener('pageshow', showPage);
 
-// ---------- Pink space background with a flying star that glides across the screen ----------
+// ---------- Pink space background with a flying star that follows the mouse ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -138,9 +138,21 @@ window.addEventListener('pageshow', showPage);
   };
   resize(); addEventListener('resize', resize);
 
-  // the star flies on its own; the background parallax gently tracks its position
-  mouse.x = w * .5; mouse.y = h * .5;
-  rocket.x = -100; rocket.y = h * .5;
+  mouse.x = rocket.x = w * .5;
+  mouse.y = rocket.y = h * .75;
+  // gentle auto-flight until the mouse moves for the first time
+  let moved = false, lastMove = 0;
+  // orbit state: when the star reaches a resting cursor it circles around it
+  const orbit = { on: false, theta: 0, r: 60, dir: 1 };
+
+  const aim = e => {
+    moved = true; lastMove = performance.now();
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    orbit.on = false;
+  };
+  addEventListener('pointermove', aim);
+  addEventListener('pointerdown', aim);
+  addEventListener('mousemove', aim);
 
   const glow = (x, y, r, rgb, a) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -380,63 +392,200 @@ window.addEventListener('pageshow', showPage);
     rx.restore();
   };
 
-  // ---- autonomous slow flight across the screen ----
-  const SPEED = 1.4;            // pixels per 60fps frame (lower = slower)
-  const flight = { active: false, wait: 60, p: 0, len: 1, x0: 0, y0: 0, x1: 0, y1: 0, amp: 0, waves: 1, ph: 0 };
-
-  const newFlight = () => {
-    const ltr = Math.random() < .5, pad = 90;
-    flight.x0 = ltr ? -pad : w + pad;
-    flight.x1 = ltr ? w + pad : -pad;
-    flight.y0 = h * (.15 + Math.random() * .7);
-    flight.y1 = h * (.15 + Math.random() * .7);
-    flight.amp = h * (.03 + Math.random() * .07);
-    flight.waves = 1 + Math.random() * 1.5;
-    flight.ph = Math.random() * 6.28;
-    flight.len = Math.hypot(flight.x1 - flight.x0, flight.y1 - flight.y0);
-    flight.p = 0; flight.active = true;
-  };
-  const flightPos = p => ({
-    x: flight.x0 + (flight.x1 - flight.x0) * p,
-    y: flight.y0 + (flight.y1 - flight.y0) * p + Math.sin(p * Math.PI * 2 * flight.waves + flight.ph) * flight.amp * Math.sin(p * Math.PI)
-  });
-
-  let last = 0;
   const frame = t => {
-    const dt = Math.min(t - (last || t), 50) / 16.667; last = t;
     drawSky(t);
 
-    let f = .3;
-    if (flight.active) {
-      flight.p += (SPEED * dt) / flight.len;
-      const pos = flightPos(Math.min(flight.p, 1));
-      rocket.vx = (pos.x - rocket.x) / Math.max(dt, .01);
-      rocket.vy = (pos.y - rocket.y) / Math.max(dt, .01);
-      rocket.x = pos.x; rocket.y = pos.y;
-      trail.push({ x: rocket.x, y: rocket.y });
-      if (flight.p >= 1) { flight.active = false; flight.wait = 120 + Math.random() * 360; }
-      rocket.spin += .03 * dt;
-
-      // sparkles
-      if (Math.random() < .3 * dt) parts.push({
-        x: rocket.x + (Math.random() - .5) * 14, y: rocket.y + (Math.random() - .5) * 14,
-        vx: -rocket.vx * .12 + (Math.random() - .5) * .8, vy: -rocket.vy * .12 + (Math.random() - .5) * .8,
-        r: .6 + Math.random() * 1.2, life: 1, decay: .012 + Math.random() * .012, big: Math.random() < .35
-      });
-      if (parts.length > 160) parts.splice(0, parts.length - 160);
-    } else {
-      // between flights: trail fades away, then a new pass begins
-      rocket.vx = rocket.vy = 0;
-      if (trail.length) trail.shift();
-      if ((flight.wait -= dt) <= 0) newFlight();
+    // before the mouse moves, drift in a lazy circle so it's obvious it flies
+    if (!moved) {
+      mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
+      mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
     }
-    while (trail.length > 110) trail.shift();
 
-    // background parallax follows the star
-    mouse.x = rocket.x; mouse.y = rocket.y;
+    const dist = Math.hypot(mouse.x - rocket.x, mouse.y - rocket.y);
+    const idle = performance.now() - lastMove;
+
+    // start orbiting once the star has arrived and the cursor is resting
+    if (moved && !orbit.on && idle > 250 && dist < 110) {
+      orbit.on = true;
+      orbit.theta = Math.atan2(rocket.y - mouse.y, rocket.x - mouse.x);
+      orbit.r = Math.max(dist, 30);
+      const cross = (rocket.x - mouse.x) * rocket.vy - (rocket.y - mouse.y) * rocket.vx;
+      orbit.dir = cross >= 0 ? 1 : -1;
+    }
+
+    let tx0 = mouse.x, ty0 = mouse.y, k = .02;
+    if (orbit.on) {
+      orbit.r += (62 - orbit.r) * .05;
+      orbit.theta += orbit.dir * .05;
+      tx0 = mouse.x + Math.cos(orbit.theta) * orbit.r;
+      ty0 = mouse.y + Math.sin(orbit.theta) * orbit.r;
+      k = .09;
+    }
+    rocket.vx += (tx0 - rocket.x) * k;
+    rocket.vy += (ty0 - rocket.y) * k;
+    rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
+    rocket.x += rocket.vx; rocket.y += rocket.vy;
+
+    const speed = Math.hypot(rocket.vx, rocket.vy);
+    const thrust = Math.hypot(tx0 - rocket.x, ty0 - rocket.y) * k;
+    const f = Math.max(.14, Math.min(.16 + thrust / 2.4 + speed / 20, 1));
+
+    // the star spins faster the faster it flies
+    rocket.spin += .02 + speed * .012;
+
+    // trail history (shorter when idle so it settles back into the star)
+    trail.push({ x: rocket.x, y: rocket.y });
+    const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
+    while (trail.length > maxTrail) trail.shift();
+
+    // sparkles
+    if (Math.random() < .35 + f * .5) parts.push({
+      x: rocket.x + (Math.random() - .5) * 14, y: rocket.y + (Math.random() - .5) * 14,
+      vx: -rocket.vx * .12 + (Math.random() - .5) * 1.2, vy: -rocket.vy * .12 + (Math.random() - .5) * 1.2,
+      r: .6 + Math.random() * 1.2, life: 1, decay: .02 + Math.random() * .02, big: Math.random() < .35
+    });
+    if (parts.length > 160) parts.splice(0, parts.length - 160);
 
     drawStar(f, t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+})();
+
+// ---------- An original cosmic giant (3D, three.js) flying through the background ----------
+(() => {
+  if (!document.getElementById('bg')) return;
+  const sc = document.createElement('script');
+  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  sc.onload = start;          // if it can't load, the page simply has no giant
+  document.head.appendChild(sc);
+
+  function start() {
+    const THREE = window.THREE; if (!THREE) return;
+    const cv = document.createElement('canvas');
+    cv.id = 'giant';
+    // z-index -1 and added after #bg, so it sits above the sky but behind all page content
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.92';
+    document.body.appendChild(cv);
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); }
+    catch (e) { cv.remove(); return; }
+    renderer.setClearColor(0x000000, 0);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
+
+    const fit = () => {
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      renderer.setSize(innerWidth, innerHeight, false);
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    };
+    fit(); addEventListener('resize', fit);
+
+    // lights: soft plum ambient, pink key, cool rim
+    scene.add(new THREE.AmbientLight(0x6a3a66, .9));
+    const key = new THREE.DirectionalLight(0xff86d7, 1.3); key.position.set(-6, 8, 10); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9ad0ff, .9); rim.position.set(8, -2, -6); scene.add(rim);
+
+    // materials
+    const pearl = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .55, roughness: .35 });
+    const rose  = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .7, roughness: .3, emissive: 0x40102f });
+    const dark  = new THREE.MeshStandardMaterial({ color: 0x2b1030, metalness: .4, roughness: .5 });
+    const glowW = new THREE.MeshBasicMaterial({ color: 0xffe3f7 });
+    const glowP = new THREE.MeshBasicMaterial({ color: 0xff86d7 });
+    const capeM = new THREE.MeshStandardMaterial({ color: 0xb23aa0, emissive: 0x2a0630, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+
+    const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
+    };
+
+    // ---- the figure, built upright (head toward +y, front toward +z) ----
+    const fig = new THREE.Group();
+    add(new THREE.SphereGeometry(.8, 20, 16), dark, 0, 0, 0, fig, 1.1, .7, .8);                  // pelvis
+    add(new THREE.CylinderGeometry(1.25, .75, 2.8, 24), pearl, 0, 1.5, 0, fig);                   // torso
+    add(new THREE.SphereGeometry(1.2, 24, 16), rose, 0, 2.2, .3, fig, 1.05, .8, .7);              // chest plate
+    add(new THREE.SphereGeometry(.42, 20, 16), glowW, 0, 2.1, .95, fig);                          // chest core
+    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 2.1, 1.8); fig.add(coreLight);
+    add(new THREE.CylinderGeometry(.35, .42, .6, 12), dark, 0, 3.15, 0, fig);                     // neck
+    add(new THREE.SphereGeometry(.75, 24, 18), pearl, 0, 3.95, 0, fig, .85, 1.15, .9);            // head
+    add(new THREE.SphereGeometry(.5, 16, 12), dark, 0, 4.0, .55, fig, 1, .28, .6);                // visor
+    add(new THREE.SphereGeometry(.1, 10, 8), glowP, -.24, 4.0, .85, fig);                         // eyes
+    add(new THREE.SphereGeometry(.1, 10, 8), glowP, .24, 4.0, .85, fig);
+
+    // halo rings around the head
+    const rings = new THREE.Group(); rings.position.y = 4.0; fig.add(rings);
+    [[1.5, .05, 0, 0], [1.9, .04, 1.1, .4], [2.3, .03, .5, 1.2]].forEach(([R, r, rx, rz], i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R, r, 8, 64), i === 1 ? rose : pearl);
+      ring.rotation.set(Math.PI / 2 + rx * .4, 0, rz); ring.userData.sp = (i % 2 ? -1 : 1) * (.35 + i * .15);
+      rings.add(ring);
+    });
+
+    // shoulders, arms (swept back), legs
+    [-1, 1].forEach(sd => {
+      add(new THREE.SphereGeometry(.75, 18, 14), rose, sd * 1.7, 2.7, 0, fig, 1, .7, .9);
+      const arm = new THREE.Group(); arm.position.set(sd * 1.7, 2.6, 0); arm.rotation.z = sd * .5; fig.add(arm);
+      add(new THREE.CylinderGeometry(.38, .3, 2.1, 14), pearl, 0, -1.05, 0, arm);
+      const fore = new THREE.Group(); fore.position.y = -2.1; fore.rotation.z = sd * -.12; arm.add(fore);
+      add(new THREE.CylinderGeometry(.3, .24, 2.1, 14), pearl, 0, -1.05, 0, fore);
+      add(new THREE.SphereGeometry(.3, 12, 10), dark, 0, -2.2, 0, fore);
+      const leg = new THREE.Group(); leg.position.set(sd * .5, -.2, 0); leg.rotation.z = sd * -.06; fig.add(leg);
+      add(new THREE.CylinderGeometry(.46, .36, 2.3, 14), pearl, 0, -1.15, 0, leg);
+      const shin = new THREE.Group(); shin.position.y = -2.3; leg.add(shin);
+      add(new THREE.CylinderGeometry(.36, .26, 2.3, 14), pearl, 0, -1.15, 0, shin);
+      add(new THREE.ConeGeometry(.3, .8, 12), rose, 0, -2.6, 0, shin);
+    });
+
+    // flowing nebula cape
+    const capeGeo = new THREE.PlaneGeometry(4, 8, 14, 24); capeGeo.translate(0, -4, 0);
+    const cape = new THREE.Mesh(capeGeo, capeM); cape.position.set(0, 3.0, -.85); fig.add(cape);
+    const base = capeGeo.attributes.position.array.slice();
+
+    fig.scale.setScalar(1.3);
+    const body = new THREE.Group(); body.add(fig);
+    const pivot = new THREE.Group(); pivot.add(body);
+    const root = new THREE.Group(); root.add(pivot); scene.add(root);
+    root.visible = false;
+
+    // ---- flight: slow passes across the background, at varying depth ----
+    const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
+    const newPass = () => {
+      g.dir = Math.random() < .5 ? -1 : 1;
+      g.z = -(26 + Math.random() * 10);
+      const halfH = Math.tan(25 * Math.PI / 180) * -g.z, halfW = halfH * camera.aspect;
+      g.x0 = -g.dir * (halfW + 12); g.x1 = g.dir * (halfW + 12);
+      g.y = (Math.random() - .5) * halfH * .9;
+      g.len = Math.abs(g.x1 - g.x0); g.p = 0; g.active = true; root.visible = true;
+    };
+
+    let last = 0;
+    const loop = t => {
+      const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
+
+      if (g.active) {
+        g.p += (1.6 * dt) / g.len;                       // 1.6 world units per second: slow
+        const p = Math.min(g.p, 1);
+        root.position.set(g.x0 + (g.x1 - g.x0) * p, g.y + Math.sin(p * Math.PI * 2) * 1.8, g.z + Math.sin(p * Math.PI) * 4);
+        if (g.p >= 1) { g.active = false; root.visible = false; g.wait = 3 + Math.random() * 6; }
+      } else if ((g.wait -= dt) <= 0) newPass();
+
+      // head points the way it flies; slow yaw and roll show off the 3D form
+      body.rotation.z = -g.dir * Math.PI / 2 + Math.sin(t * .0007) * .05;
+      pivot.rotation.y = Math.sin(t * .00035) * .65 + .15 * g.dir;
+      pivot.rotation.x = Math.sin(t * .0005) * .25;
+      rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
+      coreLight.intensity = 2.4 + Math.sin(t * .003) * .5;
+
+      // cape ripples and trails behind
+      const pos = capeGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = base[i * 3], y = base[i * 3 + 1], k = -y / 8;
+        pos.setX(i, x * (1 + k * .35));
+        pos.setZ(i, Math.sin(y * .9 + t * .0025 + x * .5) * .55 * k - k * k * 1.2);
+      }
+      pos.needsUpdate = true; capeGeo.computeVertexNormals();
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 })();
