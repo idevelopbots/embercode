@@ -452,7 +452,7 @@ window.addEventListener('pageshow', showPage);
   requestAnimationFrame(frame);
 })();
 
-// ---------- An original cosmic giant (3D, three.js) flying through the background ----------
+// ---------- An original blocky cosmic giant (3D, three.js) flying through the background ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
@@ -498,48 +498,64 @@ window.addEventListener('pageshow', showPage);
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
     };
 
-    // ---- the figure, built upright (head toward +y, front toward +z) ----
+    // ---- the figure: blocky and brick-built, upright (head toward +y, front toward +z) ----
+    const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
+    const stud = (r, hh, mat, x, y, z, parent) => add(new THREE.CylinderGeometry(r, r, hh, 14), mat, x, y, z, parent);
     const fig = new THREE.Group();
-    add(new THREE.SphereGeometry(.8, 20, 16), dark, 0, 0, 0, fig, 1.1, .7, .8);                  // pelvis
-    add(new THREE.CylinderGeometry(1.25, .75, 2.8, 24), pearl, 0, 1.5, 0, fig);                   // torso
-    add(new THREE.SphereGeometry(1.2, 24, 16), rose, 0, 2.2, .3, fig, 1.05, .8, .7);              // chest plate
-    add(new THREE.SphereGeometry(.42, 20, 16), glowW, 0, 2.1, .95, fig);                          // chest core
-    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 2.1, 1.8); fig.add(coreLight);
-    add(new THREE.CylinderGeometry(.35, .42, .6, 12), dark, 0, 3.15, 0, fig);                     // neck
-    add(new THREE.SphereGeometry(.75, 24, 18), pearl, 0, 3.95, 0, fig, .85, 1.15, .9);            // head
-    add(new THREE.SphereGeometry(.5, 16, 12), dark, 0, 4.0, .55, fig, 1, .28, .6);                // visor
-    add(new THREE.SphereGeometry(.1, 10, 8), glowP, -.24, 4.0, .85, fig);                         // eyes
-    add(new THREE.SphereGeometry(.1, 10, 8), glowP, .24, 4.0, .85, fig);
+    const hip = new THREE.Group(); fig.add(hip);
+    box(2.3, .7, 1.25, dark, 0, 0, 0, hip);                                   // pelvis block
 
-    // halo rings around the head
-    const rings = new THREE.Group(); rings.position.y = 4.0; fig.add(rings);
-    [[1.5, .05, 0, 0], [1.9, .04, 1.1, .4], [2.3, .03, .5, 1.2]].forEach(([R, r, rx, rz], i) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(R, r, 8, 64), i === 1 ? rose : pearl);
+    const torso = new THREE.Group(); torso.position.y = .35; hip.add(torso);
+    box(2.6, 2.6, 1.4, pearl, 0, 1.3, 0, torso);                              // torso block
+    box(2.65, .3, 1.45, rose, 0, .15, 0, torso);                              // belt
+    box(1.8, 1.3, .22, rose, 0, 1.5, .78, torso);                             // chest plate
+    const core = box(.55, .55, .3, glowW, 0, 1.5, .98, torso); core.rotation.z = Math.PI / 4;   // glowing core
+    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
+
+    // head: round brick with a stud on top
+    const head = new THREE.Group(); head.position.y = 3.2; torso.add(head);
+    add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), pearl, 0, 0, 0, head);
+    stud(.3, .22, pearl, 0, .71, 0, head);
+    box(.22, .3, .1, glowP, -.3, .1, .82, head);                              // eyes
+    box(.22, .3, .1, glowP, .3, .1, .82, head);
+    box(.55, .09, .08, glowP, 0, -.3, .8, head);                              // mouth
+
+    // halo rings made of chunky facets
+    const ringA = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .55, roughness: .35, flatShading: true });
+    const ringB = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .7, roughness: .3, emissive: 0x40102f, flatShading: true });
+    const rings = new THREE.Group(); head.add(rings);
+    [[1.7, .09, 0, 0], [2.1, .08, 1.1, .4], [2.5, .07, .5, 1.2]].forEach(([R, r, rx, rz], i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R, r, 4, 12), i === 1 ? ringB : ringA);
       ring.rotation.set(Math.PI / 2 + rx * .4, 0, rz); ring.userData.sp = (i % 2 ? -1 : 1) * (.35 + i * .15);
       rings.add(ring);
     });
 
-    // shoulders, arms (swept back), legs
+    // blocky arms and legs, each in two jointed pieces so they can flow
+    const arms = [], fores = [], legs = [], shins = [];
     [-1, 1].forEach(sd => {
-      add(new THREE.SphereGeometry(.75, 18, 14), rose, sd * 1.7, 2.7, 0, fig, 1, .7, .9);
-      const arm = new THREE.Group(); arm.position.set(sd * 1.7, 2.6, 0); arm.rotation.z = sd * .5; fig.add(arm);
-      add(new THREE.CylinderGeometry(.38, .3, 2.1, 14), pearl, 0, -1.05, 0, arm);
-      const fore = new THREE.Group(); fore.position.y = -2.1; fore.rotation.z = sd * -.12; arm.add(fore);
-      add(new THREE.CylinderGeometry(.3, .24, 2.1, 14), pearl, 0, -1.05, 0, fore);
-      add(new THREE.SphereGeometry(.3, 12, 10), dark, 0, -2.2, 0, fore);
-      const leg = new THREE.Group(); leg.position.set(sd * .5, -.2, 0); leg.rotation.z = sd * -.06; fig.add(leg);
-      add(new THREE.CylinderGeometry(.46, .36, 2.3, 14), pearl, 0, -1.15, 0, leg);
-      const shin = new THREE.Group(); shin.position.y = -2.3; leg.add(shin);
-      add(new THREE.CylinderGeometry(.36, .26, 2.3, 14), pearl, 0, -1.15, 0, shin);
-      add(new THREE.ConeGeometry(.3, .8, 12), rose, 0, -2.6, 0, shin);
+      const arm = new THREE.Group(); arm.position.set(sd * 1.75, 2.35, 0); arm.userData.sd = sd; torso.add(arm);
+      box(.95, .9, .95, rose, 0, .1, 0, arm);                                 // shoulder cap
+      stud(.3, .2, rose, 0, .65, 0, arm);
+      box(.85, 1.7, .85, rose, 0, -.75, 0, arm);
+      const fore = new THREE.Group(); fore.position.y = -1.6; arm.add(fore);
+      box(.8, 1.6, .8, pearl, 0, -.8, 0, fore);
+      add(new THREE.CylinderGeometry(.45, .45, .7, 14), dark, 0, -1.9, 0, fore);   // round hand
+      arms.push(arm); fores.push(fore);
+
+      const leg = new THREE.Group(); leg.position.set(sd * .6, -.3, 0); leg.userData.sd = sd; hip.add(leg);
+      box(1.05, 1.7, 1.15, pearl, 0, -.85, 0, leg);
+      const shin = new THREE.Group(); shin.position.y = -1.7; leg.add(shin);
+      box(1.0, 1.6, 1.1, pearl, 0, -.8, 0, shin);
+      box(1.15, .5, 1.6, rose, 0, -1.85, .2, shin);                           // foot block
+      legs.push(leg); shins.push(shin);
     });
 
     // flowing nebula cape
     const capeGeo = new THREE.PlaneGeometry(4, 8, 14, 24); capeGeo.translate(0, -4, 0);
-    const cape = new THREE.Mesh(capeGeo, capeM); cape.position.set(0, 3.0, -.85); fig.add(cape);
+    const cape = new THREE.Mesh(capeGeo, capeM); cape.position.set(0, 2.5, -.85); torso.add(cape);
     const base = capeGeo.attributes.position.array.slice();
 
-    fig.scale.setScalar(1.3);
+    fig.scale.setScalar(1.4);
     const body = new THREE.Group(); body.add(fig);
     const pivot = new THREE.Group(); pivot.add(body);
     const root = new THREE.Group(); root.add(pivot); scene.add(root);
@@ -572,6 +588,22 @@ window.addEventListener('pageshow', showPage);
       pivot.rotation.y = Math.sin(t * .00035) * .65 + .15 * g.dir;
       pivot.rotation.x = Math.sin(t * .0005) * .25;
       rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
+
+      // fluid motion: a slow wave runs down the body, each part following a beat behind the last
+      const ph = t * .0016;
+      hip.rotation.x = Math.sin(ph) * .1;
+      torso.rotation.x = Math.sin(ph - .6) * .12; torso.rotation.z = Math.sin(ph * .7) * .06;
+      head.rotation.x = Math.sin(ph - 1.2) * .15; head.rotation.y = Math.sin(ph * .6) * .25;
+      arms.forEach((a, i) => {
+        a.rotation.z = a.userData.sd * (.55 + Math.sin(ph * 1.1 + i) * .22);
+        a.rotation.x = Math.sin(ph - .4 + i * .5) * .3;
+        fores[i].rotation.x = .3 + Math.sin(ph - .9 + i * .5) * .45;
+      });
+      legs.forEach((l, i) => {
+        l.rotation.x = Math.sin(ph - 1.6 + i * .6) * .28;
+        l.rotation.z = l.userData.sd * .05;
+        shins[i].rotation.x = .15 + Math.sin(ph - 2.2 + i * .6) * .35;
+      });
       coreLight.intensity = 2.4 + Math.sin(t * .003) * .5;
 
       // cape ripples and trails behind
