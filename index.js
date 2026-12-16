@@ -100,7 +100,7 @@ else initNav();
 // Back/forward button: always restore a visible page
 window.addEventListener('pageshow', showPage);
 
-// ---------- Pink space background with a flying star that follows the mouse ----------
+// ---------- Pink space background with a flying star that glides across the screen ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -138,21 +138,9 @@ window.addEventListener('pageshow', showPage);
   };
   resize(); addEventListener('resize', resize);
 
-  mouse.x = rocket.x = w * .5;
-  mouse.y = rocket.y = h * .75;
-  // gentle auto-flight until the mouse moves for the first time
-  let moved = false, lastMove = 0;
-  // orbit state: when the star reaches a resting cursor it circles around it
-  const orbit = { on: false, theta: 0, r: 60, dir: 1 };
-
-  const aim = e => {
-    moved = true; lastMove = performance.now();
-    mouse.x = e.clientX; mouse.y = e.clientY;
-    orbit.on = false;
-  };
-  addEventListener('pointermove', aim);
-  addEventListener('pointerdown', aim);
-  addEventListener('mousemove', aim);
+  // the star flies on its own; the background parallax gently tracks its position
+  mouse.x = w * .5; mouse.y = h * .5;
+  rocket.x = -100; rocket.y = h * .5;
 
   const glow = (x, y, r, rgb, a) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -392,59 +380,60 @@ window.addEventListener('pageshow', showPage);
     rx.restore();
   };
 
+  // ---- autonomous slow flight across the screen ----
+  const SPEED = 1.4;            // pixels per 60fps frame (lower = slower)
+  const flight = { active: false, wait: 60, p: 0, len: 1, x0: 0, y0: 0, x1: 0, y1: 0, amp: 0, waves: 1, ph: 0 };
+
+  const newFlight = () => {
+    const ltr = Math.random() < .5, pad = 90;
+    flight.x0 = ltr ? -pad : w + pad;
+    flight.x1 = ltr ? w + pad : -pad;
+    flight.y0 = h * (.15 + Math.random() * .7);
+    flight.y1 = h * (.15 + Math.random() * .7);
+    flight.amp = h * (.03 + Math.random() * .07);
+    flight.waves = 1 + Math.random() * 1.5;
+    flight.ph = Math.random() * 6.28;
+    flight.len = Math.hypot(flight.x1 - flight.x0, flight.y1 - flight.y0);
+    flight.p = 0; flight.active = true;
+  };
+  const flightPos = p => ({
+    x: flight.x0 + (flight.x1 - flight.x0) * p,
+    y: flight.y0 + (flight.y1 - flight.y0) * p + Math.sin(p * Math.PI * 2 * flight.waves + flight.ph) * flight.amp * Math.sin(p * Math.PI)
+  });
+
+  let last = 0;
   const frame = t => {
+    const dt = Math.min(t - (last || t), 50) / 16.667; last = t;
     drawSky(t);
 
-    // before the mouse moves, drift in a lazy circle so it's obvious it flies
-    if (!moved) {
-      mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
-      mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
+    let f = .3;
+    if (flight.active) {
+      flight.p += (SPEED * dt) / flight.len;
+      const pos = flightPos(Math.min(flight.p, 1));
+      rocket.vx = (pos.x - rocket.x) / Math.max(dt, .01);
+      rocket.vy = (pos.y - rocket.y) / Math.max(dt, .01);
+      rocket.x = pos.x; rocket.y = pos.y;
+      trail.push({ x: rocket.x, y: rocket.y });
+      if (flight.p >= 1) { flight.active = false; flight.wait = 120 + Math.random() * 360; }
+      rocket.spin += .03 * dt;
+
+      // sparkles
+      if (Math.random() < .3 * dt) parts.push({
+        x: rocket.x + (Math.random() - .5) * 14, y: rocket.y + (Math.random() - .5) * 14,
+        vx: -rocket.vx * .12 + (Math.random() - .5) * .8, vy: -rocket.vy * .12 + (Math.random() - .5) * .8,
+        r: .6 + Math.random() * 1.2, life: 1, decay: .012 + Math.random() * .012, big: Math.random() < .35
+      });
+      if (parts.length > 160) parts.splice(0, parts.length - 160);
+    } else {
+      // between flights: trail fades away, then a new pass begins
+      rocket.vx = rocket.vy = 0;
+      if (trail.length) trail.shift();
+      if ((flight.wait -= dt) <= 0) newFlight();
     }
+    while (trail.length > 110) trail.shift();
 
-    const dist = Math.hypot(mouse.x - rocket.x, mouse.y - rocket.y);
-    const idle = performance.now() - lastMove;
-
-    // start orbiting once the star has arrived and the cursor is resting
-    if (moved && !orbit.on && idle > 250 && dist < 110) {
-      orbit.on = true;
-      orbit.theta = Math.atan2(rocket.y - mouse.y, rocket.x - mouse.x);
-      orbit.r = Math.max(dist, 30);
-      const cross = (rocket.x - mouse.x) * rocket.vy - (rocket.y - mouse.y) * rocket.vx;
-      orbit.dir = cross >= 0 ? 1 : -1;
-    }
-
-    let tx0 = mouse.x, ty0 = mouse.y, k = .02;
-    if (orbit.on) {
-      orbit.r += (62 - orbit.r) * .05;
-      orbit.theta += orbit.dir * .05;
-      tx0 = mouse.x + Math.cos(orbit.theta) * orbit.r;
-      ty0 = mouse.y + Math.sin(orbit.theta) * orbit.r;
-      k = .09;
-    }
-    rocket.vx += (tx0 - rocket.x) * k;
-    rocket.vy += (ty0 - rocket.y) * k;
-    rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
-    rocket.x += rocket.vx; rocket.y += rocket.vy;
-
-    const speed = Math.hypot(rocket.vx, rocket.vy);
-    const thrust = Math.hypot(tx0 - rocket.x, ty0 - rocket.y) * k;
-    const f = Math.max(.14, Math.min(.16 + thrust / 2.4 + speed / 20, 1));
-
-    // the star spins faster the faster it flies
-    rocket.spin += .02 + speed * .012;
-
-    // trail history (shorter when idle so it settles back into the star)
-    trail.push({ x: rocket.x, y: rocket.y });
-    const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
-    while (trail.length > maxTrail) trail.shift();
-
-    // sparkles
-    if (Math.random() < .35 + f * .5) parts.push({
-      x: rocket.x + (Math.random() - .5) * 14, y: rocket.y + (Math.random() - .5) * 14,
-      vx: -rocket.vx * .12 + (Math.random() - .5) * 1.2, vy: -rocket.vy * .12 + (Math.random() - .5) * 1.2,
-      r: .6 + Math.random() * 1.2, life: 1, decay: .02 + Math.random() * .02, big: Math.random() < .35
-    });
-    if (parts.length > 160) parts.splice(0, parts.length - 160);
+    // background parallax follows the star
+    mouse.x = rocket.x; mouse.y = rocket.y;
 
     drawStar(f, t);
     requestAnimationFrame(frame);
