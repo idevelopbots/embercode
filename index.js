@@ -4,7 +4,7 @@ const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2a0b26"/>' +
   '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#ff86d7"/>' +
-  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#fff0fa"/></svg>');
+  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1 z" fill="#fff0fa"/></svg>');
 
 function setFavicon(href) {
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
@@ -452,27 +452,26 @@ window.addEventListener('pageshow', showPage);
   requestAnimationFrame(frame);
 })();
 
-// ---------- An original blocky cosmic giant (3D, three.js) flying through the background ----------
+// ---------- Galactus-style True Flying Cosmic Giant (3D, Three.js) ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
   sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  sc.onload = start;          // if it can't load, the page simply has no giant
+  sc.onload = start;
   document.head.appendChild(sc);
 
   function start() {
     const THREE = window.THREE; if (!THREE) return;
     const cv = document.createElement('canvas');
     cv.id = 'giant';
-    // z-index -1 and added after #bg, so it sits above the sky but behind all page content
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.92';
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.95';
     document.body.appendChild(cv);
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); }
     catch (e) { cv.remove(); return; }
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
+    const camera = new THREE.PerspectiveCamera(50, 1, .1, 500);
 
     const fit = () => {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -481,48 +480,52 @@ window.addEventListener('pageshow', showPage);
     };
     fit(); addEventListener('resize', fit);
 
-    // lights: soft plum ambient, pink key, cool rim
-    scene.add(new THREE.AmbientLight(0x6a3a66, .9));
-    const key = new THREE.DirectionalLight(0xff86d7, 1.3); key.position.set(-6, 8, 10); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9ad0ff, .9); rim.position.set(8, -2, -6); scene.add(rim);
+    // Lights
+    scene.add(new THREE.AmbientLight(0x6a3a66, 1.0));
+    const key = new THREE.DirectionalLight(0xff86d7, 1.5); key.position.set(-10, 12, 15); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9ad0ff, 1.2); rim.position.set(10, -5, -10); scene.add(rim);
 
-    // drifting stardust so the giant seems to glide through open space
-    const N = 360, dpos = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
+    // Starfield stardust stream
+    const N = 400, dpos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { 
+      dpos[i * 3] = (Math.random() - .5) * 160; 
+      dpos[i * 3 + 1] = (Math.random() - .5) * 80; 
+      dpos[i * 3 + 2] = -10 - Math.random() * 70; 
+    }
     const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffc2ee, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
+    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffc2ee, size: .4, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
     let dustDir = 1;
 
-    // materials
-    const pearl = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .55, roughness: .35 });
-    const rose  = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .7, roughness: .3, emissive: 0x40102f });
+    // Materials
+    const pearl = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .6, roughness: .3 });
+    const rose  = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .75, roughness: .25, emissive: 0x40102f });
     const dark  = new THREE.MeshStandardMaterial({ color: 0x2b1030, metalness: .4, roughness: .5 });
     const glowW = new THREE.MeshBasicMaterial({ color: 0xffe3f7 });
     const glowP = new THREE.MeshBasicMaterial({ color: 0xff86d7 });
-    const capeM = new THREE.MeshStandardMaterial({ color: 0xb23aa0, emissive: 0x2a0630, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+    const capeM = new THREE.MeshStandardMaterial({ color: 0xb23aa0, emissive: 0x2a0630, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .94 });
 
     const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
     };
 
-    // ---- the figure: blocky and brick-built, upright (head toward +y, front toward +z) ----
     const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
     const stud = (r, hh, mat, x, y, z, parent) => add(new THREE.CylinderGeometry(r, r, hh, 14), mat, x, y, z, parent);
+
+    // Build Giant Rig (Horizontal Galactus Flight Posture)
     const fig = new THREE.Group();
     const hip = new THREE.Group(); fig.add(hip);
-    box(2.3, .7, 1.25, dark, 0, 0, 0, hip);                                   // pelvis block
+    box(2.3, .7, 1.25, dark, 0, 0, 0, hip);
 
     const torso = new THREE.Group(); torso.position.y = .35; hip.add(torso);
-    box(2.6, 2.6, 1.4, pearl, 0, 1.3, 0, torso);                              // torso block
-    box(2.65, .3, 1.45, rose, 0, .15, 0, torso);                              // belt
-    box(1.8, 1.3, .22, rose, 0, 1.5, .78, torso);                             // chest plate
-    const core = box(.55, .55, .3, glowW, 0, 1.5, .98, torso); core.rotation.z = Math.PI / 4;   // glowing core
-    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
+    box(2.6, 2.6, 1.4, pearl, 0, 1.3, 0, torso);
+    box(2.65, .3, 1.45, rose, 0, .15, 0, torso);
+    box(1.8, 1.3, .22, rose, 0, 1.5, .78, torso);
+    const core = box(.55, .55, .3, glowW, 0, 1.5, .98, torso); core.rotation.z = Math.PI / 4;
+    const coreLight = new THREE.PointLight(0xff86d7, 2.8, 45); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
 
-    // head: round brick with a stud on top
+    // Head & Crown
     const head = new THREE.Group(); head.position.y = 3.2; torso.add(head);
     add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), pearl, 0, 0, 0, head);
-    // original radiant crown: a fan of chunky blades on a band, with a floating gem
     const crown = new THREE.Group(); crown.position.y = .55; head.add(crown);
     add(new THREE.CylinderGeometry(.95, .95, .25, 16), rose, 0, 0, 0, crown);
     for (let i = 0; i < 7; i++) {
@@ -531,8 +534,9 @@ window.addEventListener('pageshow', showPage);
       blade.rotation.z = -a;
     }
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.4), glowW); gem.position.set(0, 2.9, 0); crown.add(gem);
-    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd0f2 });                // glowing eyes
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd0f2 });
     [-1, 1].forEach(sd => box(.26, .32, .12, eyeM, sd * .3, .1, .83, head));
+    
     const gc = document.createElement('canvas'); gc.width = gc.height = 64;
     const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
     gg.addColorStop(0, 'rgba(255,230,248,1)'); gg.addColorStop(.35, 'rgba(255,134,215,.55)'); gg.addColorStop(1, 'rgba(255,134,215,0)');
@@ -540,11 +544,11 @@ window.addEventListener('pageshow', showPage);
     const glowTex = new THREE.CanvasTexture(gc);
     const mkGlow = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     const eyeGlows = [-1, 1].map(sd => { const sp = mkGlow(); sp.scale.set(1.5, 1.5, 1); sp.position.set(sd * .3, .1, 1.0); head.add(sp); return sp; });
-    const eyeLight = new THREE.PointLight(0xff86d7, 1.6, 18); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
-    const coreGlow = mkGlow(); coreGlow.scale.set(3.6, 3.6, 1); coreGlow.position.set(0, 1.5, 1.1); torso.add(coreGlow);
-    box(.55, .09, .08, glowP, 0, -.3, .8, head);                              // mouth
+    const eyeLight = new THREE.PointLight(0xff86d7, 1.8, 20); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
+    const coreGlow = mkGlow(); coreGlow.scale.set(3.8, 3.8, 1); coreGlow.position.set(0, 1.5, 1.1); torso.add(coreGlow);
+    box(.55, .09, .08, glowP, 0, -.3, .8, head);
 
-    // halo rings made of chunky facets
+    // Rings
     const ringA = new THREE.MeshStandardMaterial({ color: 0xf1e2ee, metalness: .55, roughness: .35, flatShading: true });
     const ringB = new THREE.MeshStandardMaterial({ color: 0xff86d7, metalness: .7, roughness: .3, emissive: 0x40102f, flatShading: true });
     const rings = new THREE.Group(); head.add(rings);
@@ -554,28 +558,28 @@ window.addEventListener('pageshow', showPage);
       rings.add(ring);
     });
 
-    // blocky arms and legs, each in two jointed pieces so they can flow
+    // Limbs
     const arms = [], fores = [], legs = [], shins = [];
     [-1, 1].forEach(sd => {
       const arm = new THREE.Group(); arm.position.set(sd * 1.75, 2.35, 0); arm.userData.sd = sd; torso.add(arm);
-      box(.95, .9, .95, rose, 0, .1, 0, arm);                                 // shoulder cap
+      box(.95, .9, .95, rose, 0, .1, 0, arm);
       stud(.3, .2, rose, 0, .65, 0, arm);
       box(.85, 1.7, .85, rose, 0, -.75, 0, arm);
       const fore = new THREE.Group(); fore.position.y = -1.6; arm.add(fore);
       box(.8, 1.6, .8, pearl, 0, -.8, 0, fore);
-      add(new THREE.CylinderGeometry(.45, .45, .7, 14), dark, 0, -1.9, 0, fore);   // round hand
+      add(new THREE.CylinderGeometry(.45, .45, .7, 14), dark, 0, -1.9, 0, fore);
       arms.push(arm); fores.push(fore);
 
       const leg = new THREE.Group(); leg.position.set(sd * .6, -.3, 0); leg.userData.sd = sd; hip.add(leg);
       box(1.05, 1.7, 1.15, pearl, 0, -.85, 0, leg);
       const shin = new THREE.Group(); shin.position.y = -1.7; leg.add(shin);
       box(1.0, 1.6, 1.1, pearl, 0, -.8, 0, shin);
-      box(1.15, .5, 1.6, rose, 0, -1.85, .2, shin);                           // foot block
+      box(1.15, .5, 1.6, rose, 0, -1.85, .2, shin);
       legs.push(leg); shins.push(shin);
     });
 
-    // flowing nebula cape
-    const capeGeo = new THREE.PlaneGeometry(4, 8, 14, 24); capeGeo.translate(0, -4, 0);
+    // Cape
+    const capeGeo = new THREE.PlaneGeometry(4, 9, 14, 24); capeGeo.translate(0, -4.5, 0);
     const cape = new THREE.Mesh(capeGeo, capeM); cape.position.set(0, 2.5, -.85); torso.add(cape);
     const base = capeGeo.attributes.position.array.slice();
 
@@ -585,67 +589,76 @@ window.addEventListener('pageshow', showPage);
     const root = new THREE.Group(); root.add(pivot); scene.add(root);
     root.visible = false;
 
-    // ---- flight: slow passes across the background, at varying depth ----
-    const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
-    const newPass = () => {
-      g.dir = Math.random() < .5 ? -1 : 1;
-      g.z = -(26 + Math.random() * 10);
-      const halfH = Math.tan(25 * Math.PI / 180) * -g.z, halfW = halfH * camera.aspect;
-      g.x0 = -g.dir * (halfW + 12); g.x1 = g.dir * (halfW + 12);
-      g.y = (Math.random() - .5) * halfH * .9;
-      g.len = Math.abs(g.x1 - g.x0); g.p = 0; g.active = true; root.visible = true;
+    // Flight path controller (Galactus-style majestic cross-screen soaring)
+    const flight = { active: false, wait: 2, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y0: 0, y1: 0, z: -35 };
+    const triggerFlight = () => {
+      flight.dir = Math.random() < .5 ? -1 : 1;
+      flight.z = -(30 + Math.random() * 15);
+      const halfH = Math.tan(25 * Math.PI / 180) * -flight.z, halfW = halfH * camera.aspect;
+      flight.x0 = -flight.dir * (halfW + 16);
+      flight.x1 = flight.dir * (halfW + 16);
+      flight.y0 = (Math.random() - .5) * halfH * .7;
+      flight.y1 = flight.y0 + (Math.random() - .5) * halfH * .4;
+      flight.len = Math.hypot(flight.x1 - flight.x0, flight.y1 - flight.y0);
+      flight.p = 0; flight.active = true; root.visible = true;
     };
 
     let last = 0;
     const loop = t => {
       const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
 
-      if (g.active) {
-        g.p += (1.6 * dt) / g.len;                       // 1.6 world units per second: slow
-        const p = Math.min(g.p, 1);
-        root.position.set(g.x0 + (g.x1 - g.x0) * p, g.y + Math.sin(p * Math.PI * 2) * 1.8, g.z + Math.sin(p * Math.PI) * 4);
-        if (g.p >= 1) { g.active = false; root.visible = false; g.wait = 3 + Math.random() * 6; }
-      } else if ((g.wait -= dt) <= 0) newPass();
+      if (flight.active) {
+        flight.p += (1.8 * dt) / flight.len; // Majestic, sweeping speed
+        const p = Math.min(flight.p, 1);
+        const curX = flight.x0 + (flight.x1 - flight.x0) * p;
+        const curY = flight.y0 + (flight.y1 - flight.y0) * p + Math.sin(p * Math.PI) * 3;
+        root.position.set(curX, curY, flight.z);
+        if (flight.p >= 1) { flight.active = false; root.visible = false; flight.wait = 4 + Math.random() * 6; }
+      } else if ((flight.wait -= dt) <= 0) triggerFlight();
 
-      // head points the way it flies; slow yaw and roll show off the 3D form
-      body.rotation.z = -g.dir * Math.PI / 2 + Math.sin(t * .0007) * .05;
-      pivot.rotation.y = Math.sin(t * .00035) * .65 + .15 * g.dir;
-      pivot.rotation.x = Math.sin(t * .0005) * .25;
+      // Orient body horizontally along flight trajectory like a soaring god
+      const rollAngle = -flight.dir * (Math.PI / 2 - 0.2);
+      body.rotation.z = rollAngle + Math.sin(t * .001) * .04;
+      pivot.rotation.y = Math.sin(t * .0004) * .3 + flight.dir * .1;
+      pivot.rotation.x = Math.cos(t * .0005) * .15;
+
       rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
-      const pu = 1 + Math.sin(t * .004) * .12;                       // eyes and core pulse
-      eyeGlows.forEach(e => e.scale.set(1.5 * pu, 1.5 * pu, 1)); coreGlow.scale.set(3.6 * pu, 3.6 * pu, 1);
-      gem.rotation.y += dt * .8; gem.position.y = 2.9 + Math.sin(t * .0015) * .12;
-      if (g.active) dustDir = g.dir;
-      for (let i = 0; i < N; i++) {                                  // stardust streams past, nearer = faster
-        const z = dpos[i * 3 + 2];
-        dpos[i * 3] -= dustDir * 2.5 * ((70 + z) / 60) * (g.active ? 1 : .3) * dt;
-        if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
+      const pu = 1 + Math.sin(t * .005) * .15;
+      eyeGlows.forEach(e => e.scale.set(1.5 * pu, 1.5 * pu, 1));
+      coreGlow.scale.set(3.8 * pu, 3.8 * pu, 1);
+      gem.rotation.y += dt; gem.position.y = 2.9 + Math.sin(t * .002) * .15;
+
+      if (flight.active) dustDir = flight.dir;
+      for (let i = 0; i < N; i++) {
+        dpos[i * 3] -= dustDir * 3.2 * ((70 + dpos[i * 3 + 2]) / 60) * (flight.active ? 1 : .35) * dt;
+        if (dpos[i * 3] < -75) dpos[i * 3] = 75; else if (dpos[i * 3] > 75) dpos[i * 3] = -75;
       }
       dgeo.attributes.position.needsUpdate = true;
 
-      // fluid motion: a slow wave runs down the body, each part following a beat behind the last
-      const ph = t * .0016;
-      hip.rotation.x = Math.sin(ph) * .1;
-      torso.rotation.x = Math.sin(ph - .6) * .12; torso.rotation.z = Math.sin(ph * .7) * .06;
-      head.rotation.x = Math.sin(ph - 1.2) * .15; head.rotation.y = Math.sin(ph * .6) * .25;
+      // Regal soaring pose adjustments
+      const ph = t * .002;
+      hip.rotation.x = Math.sin(ph) * .08;
+      torso.rotation.x = Math.sin(ph - .5) * .1;
+      head.rotation.y = Math.sin(ph * .5) * .2;
+      
       arms.forEach((a, i) => {
-        a.rotation.z = a.userData.sd * (.55 + Math.sin(ph * 1.1 + i) * .22);
-        a.rotation.x = Math.sin(ph - .4 + i * .5) * .3;
-        fores[i].rotation.x = .3 + Math.sin(ph - .9 + i * .5) * .45;
+        a.rotation.z = a.userData.sd * (.3 + Math.sin(ph + i) * .15);
+        a.rotation.x = -1.2 + Math.sin(ph * .8 + i) * .1; // Swept back majestic posture
+        fores[i].rotation.x = .4 + Math.sin(ph - .5) * .2;
       });
       legs.forEach((l, i) => {
-        l.rotation.x = Math.sin(ph - 1.6 + i * .6) * .28;
-        l.rotation.z = l.userData.sd * .05;
-        shins[i].rotation.x = .15 + Math.sin(ph - 2.2 + i * .6) * .35;
+        l.rotation.x = .2 + Math.sin(ph * .7 + i) * .1;
+        shins[i].rotation.x = .3;
       });
-      coreLight.intensity = 2.4 + Math.sin(t * .003) * .5;
 
-      // cape ripples and trails behind
+      coreLight.intensity = 2.8 + Math.sin(t * .004) * .6;
+
+      // Cape billowing behind in the cosmic wind
       const pos = capeGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
-        const x = base[i * 3], y = base[i * 3 + 1], k = -y / 8;
-        pos.setX(i, x * (1 + k * .35));
-        pos.setZ(i, Math.sin(y * .9 + t * .0025 + x * .5) * .55 * k - k * k * 1.2);
+        const x = base[i * 3], y = base[i * 3 + 1], k = -y / 9;
+        pos.setX(i, x * (1 + k * .4));
+        pos.setZ(i, -k * 2.5 + Math.sin(y * 1.2 + t * .003 + x * .6) * .7 * k);
       }
       pos.needsUpdate = true; capeGeo.computeVertexNormals();
 
