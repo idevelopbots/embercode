@@ -220,7 +220,7 @@ const NEW={
 };
 const NAMES={container:'Container',section:'Section',row:'Action Row',separator:'Separator',text:'Text Display',gallery:'Media Gallery',label:'Label'};
 const V={mode:'msg',title:'My modal',cid:'my_modal',M:[],D:[]};
-V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Deploy\nWrite your message here.'}]}];V.D=[NEW.label()];
+V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Jules!\nWrite your message here.'}]}];V.D=[NEW.label()];
 const cur=()=>V.mode==='msg'?V.M:V.D;
 const BS=[[1,'Primary'],[2,'Secondary'],[3,'Success'],[4,'Danger'],[5,'Link (external URL)']];
 function sl(label,opts,val,cb){const w=document.createElement('div');w.className='f';w.innerHTML=`<span>${label}</span><select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=w.lastChild;s.value=val;s.onchange=()=>cb(s.value);return w}
