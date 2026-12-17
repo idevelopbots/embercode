@@ -120,7 +120,7 @@ window.addEventListener('pageshow', showPage);
   const trail = [];
 
   // Black hole & supernova interactive state
-  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova', shockwaveRadius }
+  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova', supernovaRadius }
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -205,7 +205,17 @@ window.addEventListener('pageshow', showPage);
         // Slowly grow the black hole size
         blackHole.radius = Math.min(50, 4 + (blackHole.timer / blackHole.maxTime) * 46);
 
-        // Pull every star towards the black hole coordinates
+        // Pull every star towards the black hole coordinates, and continuously spawn/pull oncoming new stars from edges
+        if (Math.random() < 0.4) {
+          const side = Math.floor(Math.random() * 4);
+          let nx, ny;
+          if (side === 0) { nx = Math.random() * w; ny = -10; }
+          else if (side === 1) { nx = Math.random() * w; ny = h + 10; }
+          else if (side === 2) { nx = -10; ny = Math.random() * h; }
+          else { nx = w + 10; ny = Math.random() * h; }
+          stars.push({ x: nx, y: ny, z: .3 + Math.random() * .7, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6, alpha: 1, swallowed: false });
+        }
+
         stars.forEach(s => {
           const sx = s.x - ox * s.z * .02;
           const sy = s.y - oy * s.z * .02;
@@ -214,11 +224,11 @@ window.addEventListener('pageshow', showPage);
           if (!s.swallowed) {
             const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
             // Gravitational pull acceleration
-            s.x += Math.cos(angle) * (3 + Math.max(0, 300 - dist) * 0.08);
-            s.y += Math.sin(angle) * (3 + Math.max(0, 300 - dist) * 0.08);
+            s.x += Math.cos(angle) * (4 + Math.max(0, 400 - dist) * 0.1);
+            s.y += Math.sin(angle) * (4 + Math.max(0, 400 - dist) * 0.1);
             
             // Fade out as they get sucked close
-            s.alpha = Math.max(0, dist / 180);
+            s.alpha = Math.max(0, dist / 150);
 
             if (dist <= blackHole.radius + 4) {
               s.swallowed = true;
@@ -273,7 +283,7 @@ window.addEventListener('pageshow', showPage);
 
         // Once blast wave fills the entire screen, respawn brand new stars fresh
         if (blackHole.supernovaRadius > Math.hypot(w, h)) {
-          stars = Array.from({ length: stars.length }, () => ({
+          stars = Array.from({ length: 300 }, () => ({
             x: Math.random() * w, y: Math.random() * h,
             z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
             alpha: 1, swallowed: false
