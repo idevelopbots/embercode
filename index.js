@@ -1,15 +1,14 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (GALACTUS COSMIC GIANT EDITION)
+// (LEGO GALACTUS EDITION)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
 const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
-// Shown if the hosted logo ever fails to load (a pink star)
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#15052a"/>' +
-  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#ffd700"/>' +
-  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#fff9db"/></svg>');
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2a0b26"/>' +
+  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#ff86d7"/>' +
+  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#fff0fa"/></svg>');
 
 function setFavicon(href) {
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
@@ -426,7 +425,7 @@ window.addEventListener('pageshow', showPage);
   requestAnimationFrame(frame);
 })();
 
-// ---------- Galactus Cosmic Giant (3D, Three.js) ----------
+// ---------- LEGO Galactus Cosmic Giant (3D, Three.js) ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
@@ -454,26 +453,25 @@ window.addEventListener('pageshow', showPage);
     };
     fit(); addEventListener('resize', fit);
 
-    // Galactus Lighting (Cosmic Purple & Gold)
-    scene.add(new THREE.AmbientLight(0x4a148c, 1.2));
-    const key = new THREE.DirectionalLight(0xffd700, 1.8); key.position.set(-6, 8, 10); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x7b1fa2, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
+    // Lighting styled around LEGO Galactus's magenta and purple tones
+    scene.add(new THREE.AmbientLight(0x51204e, 1.2));
+    const key = new THREE.DirectionalLight(0xff86d7, 1.8); key.position.set(-6, 8, 10); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xa64ca6, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
 
     // Stardust stream
     const N = 360, dpos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
     const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffd700, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
+    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffa6e1, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
     let dustDir = 1;
 
-    // Galactus Color Materials (Purple Armor & Gold Helmet/Accents)
-    const armorPurple = new THREE.MeshStandardMaterial({ color: 0x311b92, metalness: .7, roughness: .25 });
-    const armorBlue = new THREE.MeshStandardMaterial({ color: 0x1a237e, metalness: .6, roughness: .3 });
-    const goldAccent = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: .85, roughness: .2, emissive: 0x332200 });
-    const darkSuit = new THREE.MeshStandardMaterial({ color: 0x120320, metalness: .5, roughness: .5 });
-    const glowW = new THREE.MeshBasicMaterial({ color: 0xfff9db });
-    const glowGold = new THREE.MeshBasicMaterial({ color: 0xffd700 });
-    const capeM = new THREE.MeshStandardMaterial({ color: 0x4a0e4e, emissive: 0x1a021b, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+    // LEGO Galactus Material Palette (Magenta, Deep Purple, and Metallic Accents)
+    const legoMagenta = new THREE.MeshStandardMaterial({ color: 0xd938a5, metalness: .4, roughness: .3 });
+    const legoPurple = new THREE.MeshStandardMaterial({ color: 0x68268c, metalness: .4, roughness: .3 });
+    const legoDark = new THREE.MeshStandardMaterial({ color: 0x240822, metalness: .5, roughness: .5 });
+    const glowW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const glowPink = new THREE.MeshBasicMaterial({ color: 0xff86d7 });
+    const capeM = new THREE.MeshStandardMaterial({ color: 0x801c6e, emissive: 0x2a0624, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .92 });
 
     const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
@@ -481,44 +479,64 @@ window.addEventListener('pageshow', showPage);
     const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
     const stud = (r, hh, mat, x, y, z, parent) => add(new THREE.CylinderGeometry(r, r, hh, 14), mat, x, y, z, parent);
 
+    const LOGO_URL = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
+    const LOGO_SIZE = 1.7;
+    const logoTex = new THREE.TextureLoader().setCrossOrigin('anonymous').load(LOGO_URL, undefined, undefined, () => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d'); g.fillStyle = '#ff86d7'; g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 26 : 58;
+        const x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath(); g.fill();
+      logoTex.image = c; logoTex.needsUpdate = true;
+    });
+
     const fig = new THREE.Group();
     const hip = new THREE.Group(); fig.add(hip);
-    box(2.3, .7, 1.25, darkSuit, 0, 0, 0, hip);
+    box(2.3, .7, 1.25, legoDark, 0, 0, 0, hip);
 
     const torso = new THREE.Group(); torso.position.y = .35; hip.add(torso);
-    box(2.6, 2.6, 1.4, armorPurple, 0, 1.3, 0, torso);
-    box(2.65, .3, 1.45, goldAccent, 0, .15, 0, torso);
-    box(1.8, 1.3, .22, goldAccent, 0, 1.5, .78, torso);
-    const core = box(.55, .55, .3, glowW, 0, 1.5, .98, torso); core.rotation.z = Math.PI / 4;
-    const coreLight = new THREE.PointLight(0xffd700, 2.4, 40); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
+    box(2.6, 2.6, 1.4, legoMagenta, 0, 1.3, 0, torso);
+    box(2.65, .3, 1.45, legoPurple, 0, .15, 0, torso);
+    box(1.8, 1.3, .22, legoPurple, 0, 1.5, .78, torso);
 
-    // Head & Galactus Iconic Horned Helmet Crown
+    const logo = new THREE.Mesh(
+      new THREE.PlaneGeometry(LOGO_SIZE, LOGO_SIZE),
+      new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false })
+    );
+    logo.position.set(0, 1.5, .95); logo.renderOrder = 2; torso.add(logo);
+
+    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
+
+    // Head & LEGO Galactus Horned Helmet Crown
     const head = new THREE.Group(); head.position.y = 3.2; torso.add(head);
-    add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), armorBlue, 0, 0, 0, head);
+    add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), legoMagenta, 0, 0, 0, head);
     
+    // Iconic large angled horn pieces matching the reference image[cite: 1]
     const crown = new THREE.Group(); crown.position.y = .55; head.add(crown);
-    add(new THREE.BoxGeometry(1.6, .3, 1.1), goldAccent, 0, 0, 0, crown);
-    box(.3, 1.8, .3, goldAccent, 0, 1.0, 0, crown);
-    box(.35, 1.2, .3, goldAccent, -.8, .7, 0, crown);
-    box(.35, 1.2, .3, goldAccent, .8, .7, 0, crown);
+    add(new THREE.BoxGeometry(1.6, .3, 1.1), legoMagenta, 0, 0, 0, crown);
+    box(.4, 2.0, .4, legoMagenta, -1.3, 1.2, 0, crown); // Left giant horn wing
+    box(.4, 2.0, .4, legoMagenta, 1.3, 1.2, 0, crown);  // Right giant horn wing
 
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.4), glowW); gem.position.set(0, 2.0, 0); crown.add(gem);
-    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.4), glowW); gem.position.set(0, 2.2, 0); crown.add(gem);
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
     [-1, 1].forEach(sd => box(.26, .32, .12, eyeM, sd * .3, .1, .83, head));
 
     const gc = document.createElement('canvas'); gc.width = gc.height = 64;
     const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gg.addColorStop(0, 'rgba(255,249,219,1)'); gg.addColorStop(.35, 'rgba(255,215,0,.55)'); gg.addColorStop(1, 'rgba(255,215,0,0)');
+    gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(.35, 'rgba(255,134,215,.55)'); gg.addColorStop(1, 'rgba(255,134,215,0)');
     gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
     const glowTex = new THREE.CanvasTexture(gc);
     const mkGlow = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     const eyeGlows = [-1, 1].map(sd => { const sp = mkGlow(); sp.scale.set(1.5, 1.5, 1); sp.position.set(sd * .3, .1, 1.0); head.add(sp); return sp; });
-    const eyeLight = new THREE.PointLight(0xffd700, 1.6, 18); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
+    const eyeLight = new THREE.PointLight(0xff86d7, 1.6, 18); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
     const coreGlow = mkGlow(); coreGlow.scale.set(3.6, 3.6, 1); coreGlow.position.set(0, 1.5, 1.1); torso.add(coreGlow);
-    box(.55, .09, .08, glowGold, 0, -.3, .8, head);
+    box(.55, .09, .08, glowPink, 0, -.3, .8, head);
 
-    const ringA = new THREE.MeshStandardMaterial({ color: 0x311b92, metalness: .55, roughness: .35, flatShading: true });
-    const ringB = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: .7, roughness: .3, emissive: 0x332200, flatShading: true });
+    const ringA = new THREE.MeshStandardMaterial({ color: 0xd938a5, metalness: .4, roughness: .3, flatShading: true });
+    const ringB = new THREE.MeshStandardMaterial({ color: 0x68268c, metalness: .5, roughness: .3, emissive: 0x2a0624, flatShading: true });
     const rings = new THREE.Group(); head.add(rings);
     [[1.7, .09, 0, 0], [2.1, .08, 1.1, .4], [2.5, .07, .5, 1.2]].forEach(([R, r, rx, rz], i) => {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(R, r, 4, 12), i === 1 ? ringB : ringA);
@@ -529,19 +547,19 @@ window.addEventListener('pageshow', showPage);
     const arms = [], fores = [], legs = [], shins = [];
     [-1, 1].forEach(sd => {
       const arm = new THREE.Group(); arm.position.set(sd * 1.75, 2.35, 0); arm.userData.sd = sd; torso.add(arm);
-      box(.95, .9, .95, goldAccent, 0, .1, 0, arm);
-      stud(.3, .2, goldAccent, 0, .65, 0, arm);
-      box(.85, 1.7, .85, armorPurple, 0, -.75, 0, arm);
+      box(.95, .9, .95, legoPurple, 0, .1, 0, arm);
+      stud(.3, .2, legoPurple, 0, .65, 0, arm);
+      box(.85, 1.7, .85, legoPurple, 0, -.75, 0, arm);
       const fore = new THREE.Group(); fore.position.y = -1.6; arm.add(fore);
-      box(.8, 1.6, .8, armorBlue, 0, -.8, 0, fore);
-      add(new THREE.CylinderGeometry(.45, .45, .7, 14), darkSuit, 0, -1.9, 0, fore);
+      box(.8, 1.6, .8, legoMagenta, 0, -.8, 0, fore);
+      add(new THREE.CylinderGeometry(.45, .45, .7, 14), legoDark, 0, -1.9, 0, fore);
       arms.push(arm); fores.push(fore);
 
       const leg = new THREE.Group(); leg.position.set(sd * .6, -.3, 0); leg.userData.sd = sd; hip.add(leg);
-      box(1.05, 1.7, 1.15, armorPurple, 0, -.85, 0, leg);
+      box(1.05, 1.7, 1.15, legoPurple, 0, -.85, 0, leg);
       const shin = new THREE.Group(); shin.position.y = -1.7; leg.add(shin);
-      box(1.0, 1.6, 1.1, armorBlue, 0, -.8, 0, shin);
-      box(1.15, .5, 1.6, goldAccent, 0, -1.85, .2, shin);
+      box(1.0, 1.6, 1.1, legoMagenta, 0, -.8, 0, shin);
+      box(1.15, .5, 1.6, legoPurple, 0, -1.85, .2, shin);
       legs.push(leg); shins.push(shin);
     });
 
@@ -582,7 +600,7 @@ window.addEventListener('pageshow', showPage);
       rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
       const pu = 1 + Math.sin(t * .004) * .12;
       eyeGlows.forEach(e => e.scale.set(1.5 * pu, 1.5 * pu, 1)); coreGlow.scale.set(3.6 * pu, 3.6 * pu, 1);
-      gem.rotation.y += dt * .8; gem.position.y = 2.0 + Math.sin(t * .0015) * .12;
+      gem.rotation.y += dt * .8; gem.position.y = 2.2 + Math.sin(t * .0015) * .12;
       if (g.active) dustDir = g.dir;
       for (let i = 0; i < N; i++) {
         const z = dpos[i * 3 + 2];
