@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (BLACK HOLE SUPERNOVA CLICK INTERACTION)
+// (BLACK HOLE & SUPERNOVA ANIMATION EDITION)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Purple space background with Click-to-Spawn Black Hole & Supernova ----------
+// ---------- Purple space background with Click Black Hole & Supernova Animation ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -120,7 +120,7 @@ window.addEventListener('pageshow', showPage);
   const trail = [];
 
   // Black hole & supernova interactive state
-  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova' }
+  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova', shockwaveRadius }
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -150,25 +150,22 @@ window.addEventListener('pageshow', showPage);
   addEventListener('pointermove', aim);
   addEventListener('mousemove', aim);
 
-  // Click event to spawn black hole
+  // Click anywhere to spawn the black hole
   addEventListener('click', e => {
-    // Prevent spawning if one is already active
-    if (blackHole) return;
+    if (blackHole) return; // Only one active at a time
     
     blackHole = {
       x: e.clientX,
       y: e.clientY,
-      radius: 5,
+      radius: 4,
       timer: 0,
-      maxTime: 10, // 10 seconds before supernova
+      maxTime: 10, // 10 seconds of pulling stars in
       state: 'pulling'
     };
 
-    // Reset swallow status on stars
     stars.forEach(s => {
       s.swallowed = false;
-      s.targetX = null;
-      s.targetY = null;
+      s.alpha = 1;
     });
   });
 
@@ -200,91 +197,93 @@ window.addEventListener('pageshow', showPage);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
 
-    // Update & draw black hole / supernova logic
+    // --- Black Hole & Supernova Animation Handler ---
     if (blackHole) {
       blackHole.timer += dt;
 
       if (blackHole.state === 'pulling') {
-        // Expand black hole slightly over time
-        blackHole.radius = Math.min(45, 5 + (blackHole.timer / blackHole.maxTime) * 40);
+        // Slowly grow the black hole size
+        blackHole.radius = Math.min(50, 4 + (blackHole.timer / blackHole.maxTime) * 46);
 
-        // Pull stars toward black hole
+        // Pull every star towards the black hole coordinates
         stars.forEach(s => {
           const sx = s.x - ox * s.z * .02;
           const sy = s.y - oy * s.z * .02;
           const dist = Math.hypot(blackHole.x - sx, blackHole.y - sy);
           
-          if (dist < 250 && !s.swallowed) {
+          if (!s.swallowed) {
             const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
-            s.x += Math.cos(angle) * (4 + (250 - dist) * 0.05);
-            s.y += Math.sin(angle) * (4 + (250 - dist) * 0.05);
-            s.alpha = Math.max(0, dist / 250);
+            // Gravitational pull acceleration
+            s.x += Math.cos(angle) * (3 + Math.max(0, 300 - dist) * 0.08);
+            s.y += Math.sin(angle) * (3 + Math.max(0, 300 - dist) * 0.08);
+            
+            // Fade out as they get sucked close
+            s.alpha = Math.max(0, dist / 180);
 
-            if (dist < blackHole.radius + 5) {
+            if (dist <= blackHole.radius + 4) {
               s.swallowed = true;
             }
           }
         });
 
-        // Draw Black Hole accretion disk & event horizon
+        // Render Black Hole (Accretion disk + Event Horizon)
         ctx.save();
-        // Accretion glow ring
-        const grad = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.5, blackHole.x, blackHole.y, blackHole.radius * 2.5);
-        grad.addColorStop(0, 'rgba(0,0,0,1)');
-        grad.addColorStop(0.4, 'rgba(216,180,254,0.8)');
-        grad.addColorStop(1, 'rgba(138,43,226,0)');
-        ctx.fillStyle = grad;
+        const diskG = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.4, blackHole.x, blackHole.y, blackHole.radius * 3);
+        diskG.addColorStop(0, 'rgba(0,0,0,1)');
+        diskG.addColorStop(0.35, 'rgba(216,180,254,0.9)');
+        diskG.addColorStop(0.7, 'rgba(168,85,247,0.5)');
+        diskG.addColorStop(1, 'rgba(75,0,130,0)');
+        ctx.fillStyle = diskG;
         ctx.beginPath();
-        ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 2.5, 0, Math.PI * 2);
+        ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Event Horizon Core
+        // Dark center core
         ctx.fillStyle = '#000000';
         ctx.beginPath();
         ctx.arc(blackHole.x, blackHole.y, blackHole.radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#f3e8ff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
         ctx.restore();
 
-        // Check if 10 seconds have elapsed -> Trigger Supernova
+        // After 10 seconds, transition into Supernova explosion
         if (blackHole.timer >= blackHole.maxTime) {
           blackHole.state = 'supernova';
-          blackHole.timer = 0;
-          blackHole.supernovaRadius = 5;
+          blackHole.supernovaRadius = blackHole.radius;
         }
 
       } else if (blackHole.state === 'supernova') {
-        // Supernova explosion animation (lasts ~1.5 seconds)
-        blackHole.supernovaRadius += dt * 600; // expand rapidly
+        // Exploding Supernova Blast Wave animation
+        blackHole.supernovaRadius += dt * 800; // expansion speed
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const blastGrad = ctx.createRadialGradient(blackHole.x, blackHole.y, 0, blackHole.x, blackHole.y, blackHole.supernovaRadius);
-        blastGrad.addColorStop(0, 'rgba(255,255,255,1)');
-        blastGrad.addColorStop(0.2, 'rgba(243,232,255,0.9)');
-        blastGrad.addColorStop(0.6, 'rgba(168,85,247,0.5)');
-        blastGrad.addColorStop(1, 'rgba(75,0,130,0)');
-        ctx.fillStyle = blastGrad;
+        const blastG = ctx.createRadialGradient(blackHole.x, blackHole.y, 0, blackHole.x, blackHole.y, blackHole.supernovaRadius);
+        blastG.addColorStop(0, 'rgba(255,255,255,1)');
+        blastG.addColorStop(0.15, 'rgba(243,232,255,0.95)');
+        blastG.addColorStop(0.5, 'rgba(168,85,247,0.6)');
+        blastG.addColorStop(1, 'rgba(75,0,130,0)');
+        ctx.fillStyle = blastG;
         ctx.beginPath();
         ctx.arc(blackHole.x, blackHole.y, blackHole.supernovaRadius, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // When blast wave fills the screen, respawn/reset all stars fresh
-        if (blackHole.supernovaRadius > Math.max(w, h) * 1.2) {
+        // Once blast wave fills the entire screen, respawn brand new stars fresh
+        if (blackHole.supernovaRadius > Math.hypot(w, h)) {
           stars = Array.from({ length: stars.length }, () => ({
             x: Math.random() * w, y: Math.random() * h,
             z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
             alpha: 1, swallowed: false
           }));
-          blackHole = null; // Clear black hole
+          blackHole = null; // Clear out black hole effect
         }
       }
     }
 
-    // Draw normal background stars
+    // Render standard background stars
     stars.forEach(s => {
       if (!calm && !blackHole) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
