@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (PURPLE COSMIC SURFER + JETPACK CHARACTER EDITION)
+// (BLACK HOLE SUPERNOVA CLICK INTERACTION)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Deep space purple background with mouse star trail ----------
+// ---------- Purple space background with Click-to-Spawn Black Hole & Supernova ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -119,6 +119,9 @@ window.addEventListener('pageshow', showPage);
   const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0 };
   const trail = [];
 
+  // Black hole & supernova interactive state
+  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova' }
+
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
     w = innerWidth; h = innerHeight;
@@ -128,7 +131,8 @@ window.addEventListener('pageshow', showPage);
     const n = Math.round((w * h) / 4200);
     stars = Array.from({ length: n }, () => ({
       x: Math.random() * w, y: Math.random() * h,
-      z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6
+      z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
+      alpha: 1, swallowed: false
     }));
   };
   resize(); addEventListener('resize', resize);
@@ -144,8 +148,29 @@ window.addEventListener('pageshow', showPage);
     orbit.on = false;
   };
   addEventListener('pointermove', aim);
-  addEventListener('pointerdown', aim);
   addEventListener('mousemove', aim);
+
+  // Click event to spawn black hole
+  addEventListener('click', e => {
+    // Prevent spawning if one is already active
+    if (blackHole) return;
+    
+    blackHole = {
+      x: e.clientX,
+      y: e.clientY,
+      radius: 5,
+      timer: 0,
+      maxTime: 10, // 10 seconds before supernova
+      state: 'pulling'
+    };
+
+    // Reset swallow status on stars
+    stars.forEach(s => {
+      s.swallowed = false;
+      s.targetX = null;
+      s.targetY = null;
+    });
+  });
 
   const glow = (x, y, r, rgb, a) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -164,7 +189,7 @@ window.addEventListener('pageshow', showPage);
     g.closePath();
   };
 
-  const drawSky = t => {
+  const drawSky = (t, dt) => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
     lg.addColorStop(0, '#0a0216'); lg.addColorStop(.55, '#190a2e'); lg.addColorStop(1, '#2c104a');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
@@ -174,13 +199,102 @@ window.addEventListener('pageshow', showPage);
     glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '75,0,130', .16);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
+
+    // Update & draw black hole / supernova logic
+    if (blackHole) {
+      blackHole.timer += dt;
+
+      if (blackHole.state === 'pulling') {
+        // Expand black hole slightly over time
+        blackHole.radius = Math.min(45, 5 + (blackHole.timer / blackHole.maxTime) * 40);
+
+        // Pull stars toward black hole
+        stars.forEach(s => {
+          const sx = s.x - ox * s.z * .02;
+          const sy = s.y - oy * s.z * .02;
+          const dist = Math.hypot(blackHole.x - sx, blackHole.y - sy);
+          
+          if (dist < 250 && !s.swallowed) {
+            const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
+            s.x += Math.cos(angle) * (4 + (250 - dist) * 0.05);
+            s.y += Math.sin(angle) * (4 + (250 - dist) * 0.05);
+            s.alpha = Math.max(0, dist / 250);
+
+            if (dist < blackHole.radius + 5) {
+              s.swallowed = true;
+            }
+          }
+        });
+
+        // Draw Black Hole accretion disk & event horizon
+        ctx.save();
+        // Accretion glow ring
+        const grad = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.5, blackHole.x, blackHole.y, blackHole.radius * 2.5);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(0.4, 'rgba(216,180,254,0.8)');
+        grad.addColorStop(1, 'rgba(138,43,226,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Event Horizon Core
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(blackHole.x, blackHole.y, blackHole.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f3e8ff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Check if 10 seconds have elapsed -> Trigger Supernova
+        if (blackHole.timer >= blackHole.maxTime) {
+          blackHole.state = 'supernova';
+          blackHole.timer = 0;
+          blackHole.supernovaRadius = 5;
+        }
+
+      } else if (blackHole.state === 'supernova') {
+        // Supernova explosion animation (lasts ~1.5 seconds)
+        blackHole.supernovaRadius += dt * 600; // expand rapidly
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const blastGrad = ctx.createRadialGradient(blackHole.x, blackHole.y, 0, blackHole.x, blackHole.y, blackHole.supernovaRadius);
+        blastGrad.addColorStop(0, 'rgba(255,255,255,1)');
+        blastGrad.addColorStop(0.2, 'rgba(243,232,255,0.9)');
+        blastGrad.addColorStop(0.6, 'rgba(168,85,247,0.5)');
+        blastGrad.addColorStop(1, 'rgba(75,0,130,0)');
+        ctx.fillStyle = blastGrad;
+        ctx.beginPath();
+        ctx.arc(blackHole.x, blackHole.y, blackHole.supernovaRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // When blast wave fills the screen, respawn/reset all stars fresh
+        if (blackHole.supernovaRadius > Math.max(w, h) * 1.2) {
+          stars = Array.from({ length: stars.length }, () => ({
+            x: Math.random() * w, y: Math.random() * h,
+            z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
+            alpha: 1, swallowed: false
+          }));
+          blackHole = null; // Clear black hole
+        }
+      }
+    }
+
+    // Draw normal background stars
     stars.forEach(s => {
-      if (!calm) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
+      if (!calm && !blackHole) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
       const tw = calm ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
-      ctx.globalAlpha = tw * (.35 + s.z * .65);
-      ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
-      ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
+      
+      if (!s.swallowed) {
+        ctx.globalAlpha = tw * (.35 + s.z * .65) * (s.alpha !== undefined ? s.alpha : 1);
+        ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
+        ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
+      }
     });
     ctx.globalAlpha = 1;
   };
@@ -220,8 +334,12 @@ window.addEventListener('pageshow', showPage);
     rx.restore();
   };
 
+  let lastTime = performance.now();
   const frame = t => {
-    drawSky(t);
+    const dt = Math.min((t - lastTime) / 1000, 0.1);
+    lastTime = t;
+
+    drawSky(t, dt);
 
     if (!moved) {
       mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
@@ -268,7 +386,7 @@ window.addEventListener('pageshow', showPage);
   requestAnimationFrame(frame);
 })();
 
-// ---------- Purple Metallic Cosmic Surfer & Jetpack Character (3D, Three.js) ----------
+// ---------- Purple Metallic Cosmic Surfer (3D, Three.js) ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
@@ -296,34 +414,25 @@ window.addEventListener('pageshow', showPage);
     };
     fit(); addEventListener('resize', fit);
 
-    // Purple / Indigo Cosmic Lighting
     scene.add(new THREE.AmbientLight(0x4c1d95, 1.3));
     const key = new THREE.DirectionalLight(0xd8b4fe, 1.8); key.position.set(-6, 8, 10); scene.add(key);
     const rim = new THREE.DirectionalLight(0x9333ea, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
 
-    // Stardust stream
     const N = 360, dpos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
     const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
     scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xd8b4fe, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
     let dustDir = 1;
 
-    // Materials
     const purpleChrome = new THREE.MeshStandardMaterial({ color: 0x7e22ce, metalness: .9, roughness: .15, emissive: 0x2e1065 });
     const violetSilver = new THREE.MeshStandardMaterial({ color: 0xc084fc, metalness: .85, roughness: .2 });
     const boardMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, metalness: .95, roughness: .1, emissive: 0x581c87 });
-    
-    // Jetpack character materials (cute robot/alien style)
-    const charBodyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: .3, roughness: .4 }); // bright cyan/blue suit
-    const jetpackMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: .8, roughness: .2 }); // metallic tanks
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e }); // energetic exhaust flame
 
     const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
     };
     const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
 
-    // --- 1. Cosmic Surfer Setup ---
     const fig = new THREE.Group();
     const board = box(4.5, .12, .9, boardMat, 0, -1.5, 0, fig);
     const boardGlow = new THREE.PointLight(0xa855f7, 2.0, 25); boardGlow.position.set(0, -1.5, 0); fig.add(boardGlow);
@@ -350,34 +459,6 @@ window.addEventListener('pageshow', showPage);
     const root = new THREE.Group(); root.add(pivot); scene.add(root);
     root.visible = false;
 
-    // --- 2. Jetpack Character Setup (Occasional visitor) ---
-    const visitorGroup = new THREE.Group();
-    scene.add(visitorGroup);
-    visitorGroup.visible = false;
-
-    // Character body parts
-    const vTorso = box(.6, .7, .4, charBodyMat, 0, 0, 0, visitorGroup);
-    const vHead = box(.5, .5, .5, charBodyMat, 0, .55, 0, visitorGroup);
-    // Visor/eyes
-    const vVisor = box(.4, .15, .1, new THREE.MeshBasicMaterial({ color: 0x0f172a }), 0, .58, .22, visitorGroup);
-    
-    // Jetpack tanks on back
-    box(.2, .5, .2, jetpackMat, -.18, 0, -.28, visitorGroup);
-    box(.2, .5, .2, jetpackMat, .18, 0, -.28, visitorGroup);
-    const vFlame = box(.25, .4, .25, flameMat, 0, -.45, -.28, visitorGroup);
-
-    // Waving arm
-    const vArmRight = box(.18, .45, .18, charBodyMat, .42, .15, 0, visitorGroup);
-
-    // Visitor animation state machine: 'flying_in', 'stopped_waving', 'flying_away', 'hidden'
-    const visitorState = {
-      mode: 'hidden',
-      timer: 0,
-      nextTrigger: 5 + Math.random() * 8, // seconds before first appearance
-      progress: 0
-    };
-
-    // Surfer flight path across background
     const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
     const newPass = () => {
       g.dir = Math.random() < .5 ? -1 : 1;
@@ -392,7 +473,6 @@ window.addEventListener('pageshow', showPage);
     const loop = t => {
       const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
 
-      // --- Surfer update ---
       if (g.active) {
         g.p += (1.8 * dt) / g.len;
         const p = Math.min(g.p, 1);
@@ -410,67 +490,6 @@ window.addEventListener('pageshow', showPage);
         if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
       }
       dgeo.attributes.position.needsUpdate = true;
-
-      // --- Jetpack Character update ---
-      visitorState.timer += dt;
-      if (visitorState.mode === 'hidden') {
-        if (visitorState.timer >= visitorState.nextTrigger) {
-          visitorState.mode = 'flying_in';
-          visitorState.progress = 0;
-          visitorGroup.visible = true;
-          visitorState.timer = 0;
-        }
-      } else if (visitorState.mode === 'flying_in') {
-        visitorState.progress += dt * 0.5; // speed of flight in
-        // Fly from off-screen left/right to center-ish close to screen
-        const startX = -12;
-        const endX = 0;
-        const currentX = startX + (endX - startX) * Math.min(visitorState.progress, 1);
-        visitorGroup.position.set(currentX, -0.5 + Math.sin(t * 0.005) * 0.2, -5); // closer to camera (z = -5)
-        
-        // Jetpack flame flicker
-        vFlame.scale.y = 0.8 + Math.random() * 0.5;
-
-        if (visitorState.progress >= 1) {
-          visitorState.mode = 'stopped_waving';
-          visitorState.timer = 0;
-        }
-      } else if (visitorState.mode === 'stopped_waving') {
-        // Hover in place and wave at screen
-        visitorGroup.position.set(0, -0.5 + Math.sin(t * 0.004) * 0.15, -5);
-        vFlame.scale.y = 0.6 + Math.sin(t * 0.02) * 0.2; // gentle hover burn
-        
-        // Waving motion (rotate arm back and forth)
-        vArmRight.rotation.z = Math.sin(t * 0.015) * 0.8;
-
-        // Stay for 3 seconds waving, then fly off
-        if (visitorState.timer >= 3.0) {
-          visitorState.mode = 'flying_away';
-          visitorState.progress = 0;
-          visitorState.timer = 0;
-        }
-      } else if (visitorState.mode === 'flying_away') {
-        visitorState.progress += dt * 0.6;
-        const startX = 0;
-        const endX = 14; // fly off screen right
-        const currentX = startX + (endX - startX) * visitorState.progress;
-        
-        // Arc upwards as it flies away
-        const currentY = -0.5 + (visitorState.progress * 4);
-        visitorGroup.position.set(currentX, currentY, -5);
-        
-        // Jetpack boost flame
-        vFlame.scale.y = 1.5 + Math.random() * 0.8;
-        // Stop waving, point arm forward for flight
-        vArmRight.rotation.z = 0;
-
-        if (visitorState.progress >= 1) {
-          visitorState.mode = 'hidden';
-          visitorGroup.visible = false;
-          visitorState.timer = 0;
-          visitorState.nextTrigger = 12 + Math.random() * 15; // wait before next visit
-        }
-      }
 
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
