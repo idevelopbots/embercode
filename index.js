@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (BLACK HOLE & SUPERNOVA ANIMATION EDITION)
+// (BLACK HOLE & SUPERNOVA WITH MOUSE STAR & NO SURFER)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Purple space background with Click Black Hole & Supernova Animation ----------
+// ---------- Purple space background with Click Black Hole, Supernova & Mouse Star Animation ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -116,7 +116,7 @@ window.addEventListener('pageshow', showPage);
   let w, h, dpr, stars = [];
 
   const mouse = { x: 0, y: 0 };
-  const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0 };
+  const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, alpha: 1, swallowed: false };
   const trail = [];
 
   // Black hole & supernova interactive state
@@ -167,6 +167,8 @@ window.addEventListener('pageshow', showPage);
       s.swallowed = false;
       s.alpha = 1;
     });
+    rocket.swallowed = false;
+    rocket.alpha = 1;
   });
 
   const glow = (x, y, r, rgb, a) => {
@@ -202,10 +204,9 @@ window.addEventListener('pageshow', showPage);
       blackHole.timer += dt;
 
       if (blackHole.state === 'pulling') {
-        // Slowly grow the black hole size
         blackHole.radius = Math.min(50, 4 + (blackHole.timer / blackHole.maxTime) * 46);
 
-        // Pull every star towards the black hole coordinates, and continuously spawn/pull oncoming new stars from edges
+        // Continuously spawn oncoming new stars from edges
         if (Math.random() < 0.4) {
           const side = Math.floor(Math.random() * 4);
           let nx, ny;
@@ -216,6 +217,7 @@ window.addEventListener('pageshow', showPage);
           stars.push({ x: nx, y: ny, z: .3 + Math.random() * .7, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6, alpha: 1, swallowed: false });
         }
 
+        // Pull background stars
         stars.forEach(s => {
           const sx = s.x - ox * s.z * .02;
           const sy = s.y - oy * s.z * .02;
@@ -223,11 +225,8 @@ window.addEventListener('pageshow', showPage);
           
           if (!s.swallowed) {
             const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
-            // Gravitational pull acceleration
             s.x += Math.cos(angle) * (4 + Math.max(0, 400 - dist) * 0.1);
             s.y += Math.sin(angle) * (4 + Math.max(0, 400 - dist) * 0.1);
-            
-            // Fade out as they get sucked close
             s.alpha = Math.max(0, dist / 150);
 
             if (dist <= blackHole.radius + 4) {
@@ -236,7 +235,20 @@ window.addEventListener('pageshow', showPage);
           }
         });
 
-        // Render Black Hole (Accretion disk + Event Horizon)
+        // Pull the mouse-following star as well
+        const rDist = Math.hypot(blackHole.x - rocket.x, blackHole.y - rocket.y);
+        if (!rocket.swallowed) {
+          const rAngle = Math.atan2(blackHole.y - rocket.y, blackHole.x - rocket.x);
+          rocket.x += Math.cos(rAngle) * (5 + Math.max(0, 400 - rDist) * 0.12);
+          rocket.y += Math.sin(rAngle) * (5 + Math.max(0, 400 - rDist) * 0.12);
+          rocket.alpha = Math.max(0, rDist / 150);
+
+          if (rDist <= blackHole.radius + 4) {
+            rocket.swallowed = true;
+          }
+        }
+
+        // Render Black Hole
         ctx.save();
         const diskG = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.4, blackHole.x, blackHole.y, blackHole.radius * 3);
         diskG.addColorStop(0, 'rgba(0,0,0,1)');
@@ -248,7 +260,6 @@ window.addEventListener('pageshow', showPage);
         ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dark center core
         ctx.fillStyle = '#000000';
         ctx.beginPath();
         ctx.arc(blackHole.x, blackHole.y, blackHole.radius, 0, Math.PI * 2);
@@ -258,15 +269,13 @@ window.addEventListener('pageshow', showPage);
         ctx.stroke();
         ctx.restore();
 
-        // After 10 seconds, transition into Supernova explosion
         if (blackHole.timer >= blackHole.maxTime) {
           blackHole.state = 'supernova';
           blackHole.supernovaRadius = blackHole.radius;
         }
 
       } else if (blackHole.state === 'supernova') {
-        // Exploding Supernova Blast Wave animation
-        blackHole.supernovaRadius += dt * 800; // expansion speed
+        blackHole.supernovaRadius += dt * 800;
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -281,14 +290,16 @@ window.addEventListener('pageshow', showPage);
         ctx.fill();
         ctx.restore();
 
-        // Once blast wave fills the entire screen, respawn brand new stars fresh
+        // When blast fills screen, respawn stars and fade mouse star back in smoothly
         if (blackHole.supernovaRadius > Math.hypot(w, h)) {
           stars = Array.from({ length: 300 }, () => ({
             x: Math.random() * w, y: Math.random() * h,
             z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
             alpha: 1, swallowed: false
           }));
-          blackHole = null; // Clear out black hole effect
+          rocket.swallowed = false;
+          rocket.alpha = 1;
+          blackHole = null;
         }
       }
     }
@@ -310,18 +321,22 @@ window.addEventListener('pageshow', showPage);
 
   const drawStar = (power, t) => {
     rx.clearRect(0, 0, w, h);
+    if (rocket.swallowed && (!blackHole || blackHole.state !== 'supernova')) return; // hide if swallowed
+
     rx.globalCompositeOperation = 'lighter';
     rx.lineCap = 'round'; rx.lineJoin = 'round';
 
     const n = trail.length;
-    for (let pass = 0; pass < 2; pass++) {
-      for (let i = 1; i < n; i++) {
-        const k = i / n, a = trail[i - 1], b = trail[i];
-        rx.strokeStyle = pass
-          ? `rgba(216,180,254,${k * .85})`
-          : `rgba(138,43,226,${k * .28})`;
-        rx.lineWidth = pass ? 1 + k * 4 * (.6 + power * .6) : 3 + k * 16 * (.6 + power * .6);
-        rx.beginPath(); rx.moveTo(a.x, a.y); rx.lineTo(b.x, b.y); rx.stroke();
+    if (!rocket.swallowed) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 1; i < n; i++) {
+          const k = i / n, a = trail[i - 1], b = trail[i];
+          rx.strokeStyle = pass
+            ? `rgba(216,180,254,${k * .85})`
+            : `rgba(138,43,226,${k * .28})`;
+          rx.lineWidth = pass ? 1 + k * 4 * (.6 + power * .6) : 3 + k * 16 * (.6 + power * .6);
+          rx.beginPath(); rx.moveTo(a.x, a.y); rx.lineTo(b.x, b.y); rx.stroke();
+        }
       }
     }
 
@@ -329,6 +344,9 @@ window.addEventListener('pageshow', showPage);
     rx.translate(rocket.x, rocket.y + Math.sin(t * .004) * 1.5);
     const pulse = 1 + Math.sin(t * .008) * .04 + power * .08;
     rx.scale(1.25 * pulse, 1.25 * pulse);
+
+    // Handle smooth fade in during supernova respawn or normal display
+    rx.globalAlpha = rocket.alpha !== undefined ? rocket.alpha : 1;
 
     let g = rx.createRadialGradient(0, 0, 4, 0, 0, 54);
     g.addColorStop(0, 'rgba(168,85,247,.45)'); g.addColorStop(1, 'rgba(75,0,130,0)');
@@ -374,10 +392,19 @@ window.addEventListener('pageshow', showPage);
       ty0 = mouse.y + Math.sin(orbit.theta) * orbit.r;
       k = .09;
     }
-    rocket.vx += (tx0 - rocket.x) * k;
-    rocket.vy += (ty0 - rocket.y) * k;
-    rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
-    rocket.x += rocket.vx; rocket.y += rocket.vy;
+    
+    // If rocket isn't being sucked by black hole, follow mouse normally
+    if (!rocket.swallowed) {
+      rocket.vx += (tx0 - rocket.x) * k;
+      rocket.vy += (ty0 - rocket.y) * k;
+      rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
+      rocket.x += rocket.vx; rocket.y += rocket.vy;
+    }
+
+    // Handle fade-in alpha after supernova explosion
+    if (blackHole && blackHole.state === 'supernova' && rocket.alpha < 1) {
+      rocket.alpha = Math.min(1, rocket.alpha + dt * 1.5);
+    }
 
     const speed = Math.hypot(rocket.vx, rocket.vy);
     const thrust = Math.hypot(tx0 - rocket.x, ty0 - rocket.y) * k;
@@ -385,124 +412,16 @@ window.addEventListener('pageshow', showPage);
 
     rocket.spin += .02 + speed * .012;
 
-    trail.push({ x: rocket.x, y: rocket.y });
-    const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
-    while (trail.length > maxTrail) trail.shift();
+    if (!rocket.swallowed) {
+      trail.push({ x: rocket.x, y: rocket.y });
+      const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
+      while (trail.length > maxTrail) trail.shift();
+    } else {
+      trail.length = 0;
+    }
 
     drawStar(f, t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-})();
-
-// ---------- Purple Metallic Cosmic Surfer (3D, Three.js) ----------
-(() => {
-  if (!document.getElementById('bg')) return;
-  const sc = document.createElement('script');
-  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  sc.onload = start;
-  document.head.appendChild(sc);
-
-  function start() {
-    const THREE = window.THREE; if (!THREE) return;
-    const cv = document.createElement('canvas');
-    cv.id = 'giant';
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.95';
-    document.body.appendChild(cv);
-    let renderer;
-    try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); }
-    catch (e) { cv.remove(); return; }
-    renderer.setClearColor(0x000000, 0);
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
-
-    const fit = () => {
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-      renderer.setSize(innerWidth, innerHeight, false);
-      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    };
-    fit(); addEventListener('resize', fit);
-
-    scene.add(new THREE.AmbientLight(0x4c1d95, 1.3));
-    const key = new THREE.DirectionalLight(0xd8b4fe, 1.8); key.position.set(-6, 8, 10); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9333ea, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
-
-    const N = 360, dpos = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
-    const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xd8b4fe, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
-    let dustDir = 1;
-
-    const purpleChrome = new THREE.MeshStandardMaterial({ color: 0x7e22ce, metalness: .9, roughness: .15, emissive: 0x2e1065 });
-    const violetSilver = new THREE.MeshStandardMaterial({ color: 0xc084fc, metalness: .85, roughness: .2 });
-    const boardMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, metalness: .95, roughness: .1, emissive: 0x581c87 });
-
-    const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
-      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
-    };
-    const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
-
-    const fig = new THREE.Group();
-    const board = box(4.5, .12, .9, boardMat, 0, -1.5, 0, fig);
-    const boardGlow = new THREE.PointLight(0xa855f7, 2.0, 25); boardGlow.position.set(0, -1.5, 0); fig.add(boardGlow);
-
-    const torso = box(.9, 1.6, .6, purpleChrome, 0, -.3, 0, fig);
-    torso.rotation.x = .2;
-
-    const head = box(.6, .6, .6, violetSilver, 0, .8, -.1, fig);
-    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    [-.15, .15].forEach(sd => box(.12, .08, .08, eyeM, sd, .85, -.4, fig));
-
-    [-1, 1].forEach(sd => {
-      const arm = box(.3, 1.2, .3, violetSilver, sd * .7, .1, 0, fig);
-      arm.rotation.z = sd * .4;
-    });
-
-    [-1, 1].forEach(sd => {
-      box(.35, 1.3, .35, purpleChrome, sd * .25, -1.0, sd * .1, fig);
-    });
-
-    fig.scale.setScalar(1.4);
-    const body = new THREE.Group(); body.add(fig);
-    const pivot = new THREE.Group(); pivot.add(body);
-    const root = new THREE.Group(); root.add(pivot); scene.add(root);
-    root.visible = false;
-
-    const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
-    const newPass = () => {
-      g.dir = Math.random() < .5 ? -1 : 1;
-      g.z = -(26 + Math.random() * 10);
-      const halfH = Math.tan(25 * Math.PI / 180) * -g.z, halfW = halfH * camera.aspect;
-      g.x0 = -g.dir * (halfW + 12); g.x1 = g.dir * (halfW + 12);
-      g.y = (Math.random() - .5) * halfH * .9;
-      g.len = Math.abs(g.x1 - g.x0); g.p = 0; g.active = true; root.visible = true;
-    };
-
-    let last = 0;
-    const loop = t => {
-      const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
-
-      if (g.active) {
-        g.p += (1.8 * dt) / g.len;
-        const p = Math.min(g.p, 1);
-        root.position.set(g.x0 + (g.x1 - g.x0) * p, g.y + Math.sin(p * Math.PI * 2) * 1.5, g.z);
-        if (g.p >= 1) { g.active = false; root.visible = false; g.wait = 3 + Math.random() * 6; }
-      } else if ((g.wait -= dt) <= 0) newPass();
-
-      body.rotation.z = -g.dir * .2 + Math.sin(t * .001) * .08;
-      pivot.rotation.y = .3 * g.dir;
-      if (g.active) dustDir = g.dir;
-
-      for (let i = 0; i < N; i++) {
-        const z = dpos[i * 3 + 2];
-        dpos[i * 3] -= dustDir * 3.0 * ((70 + z) / 60) * (g.active ? 1 : .3) * dt;
-        if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
-      }
-      dgeo.attributes.position.needsUpdate = true;
-
-      renderer.render(scene, camera);
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
 })();
