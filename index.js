@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (PURPLE COSMIC SURFER EDITION)
+// (PURPLE COSMIC SURFER + JETPACK CHARACTER EDITION)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -118,9 +118,6 @@ window.addEventListener('pageshow', showPage);
   const mouse = { x: 0, y: 0 };
   const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0 };
   const trail = [];
-  const parts = [];
-  const shooters = [];
-  const meteors = [];
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -271,7 +268,7 @@ window.addEventListener('pageshow', showPage);
   requestAnimationFrame(frame);
 })();
 
-// ---------- Purple Metallic Cosmic Surfer (3D, Three.js) ----------
+// ---------- Purple Metallic Cosmic Surfer & Jetpack Character (3D, Three.js) ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
@@ -311,40 +308,38 @@ window.addEventListener('pageshow', showPage);
     scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xd8b4fe, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
     let dustDir = 1;
 
-    // Liquid Purple Chrome & Plasma Materials
+    // Materials
     const purpleChrome = new THREE.MeshStandardMaterial({ color: 0x7e22ce, metalness: .9, roughness: .15, emissive: 0x2e1065 });
     const violetSilver = new THREE.MeshStandardMaterial({ color: 0xc084fc, metalness: .85, roughness: .2 });
     const boardMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, metalness: .95, roughness: .1, emissive: 0x581c87 });
-    const glowW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    
+    // Jetpack character materials (cute robot/alien style)
+    const charBodyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: .3, roughness: .4 }); // bright cyan/blue suit
+    const jetpackMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: .8, roughness: .2 }); // metallic tanks
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e }); // energetic exhaust flame
 
     const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
     };
     const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
 
-    // Build Surfer & Plasma Board Rig
+    // --- 1. Cosmic Surfer Setup ---
     const fig = new THREE.Group();
-    
-    // Sleek Cosmic Board underneath
     const board = box(4.5, .12, .9, boardMat, 0, -1.5, 0, fig);
     const boardGlow = new THREE.PointLight(0xa855f7, 2.0, 25); boardGlow.position.set(0, -1.5, 0); fig.add(boardGlow);
 
-    // Surfer Body (Streamlined / Surfing Stance)
     const torso = box(.9, 1.6, .6, purpleChrome, 0, -.3, 0, fig);
     torso.rotation.x = .2;
 
-    // Head with glowing white eyes
     const head = box(.6, .6, .6, violetSilver, 0, .8, -.1, fig);
     const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
     [-.15, .15].forEach(sd => box(.12, .08, .08, eyeM, sd, .85, -.4, fig));
 
-    // Arms outstretched dynamically
     [-1, 1].forEach(sd => {
       const arm = box(.3, 1.2, .3, violetSilver, sd * .7, .1, 0, fig);
       arm.rotation.z = sd * .4;
     });
 
-    // Legs planted on board
     [-1, 1].forEach(sd => {
       box(.35, 1.3, .35, purpleChrome, sd * .25, -1.0, sd * .1, fig);
     });
@@ -355,7 +350,34 @@ window.addEventListener('pageshow', showPage);
     const root = new THREE.Group(); root.add(pivot); scene.add(root);
     root.visible = false;
 
-    // Flight path across background
+    // --- 2. Jetpack Character Setup (Occasional visitor) ---
+    const visitorGroup = new THREE.Group();
+    scene.add(visitorGroup);
+    visitorGroup.visible = false;
+
+    // Character body parts
+    const vTorso = box(.6, .7, .4, charBodyMat, 0, 0, 0, visitorGroup);
+    const vHead = box(.5, .5, .5, charBodyMat, 0, .55, 0, visitorGroup);
+    // Visor/eyes
+    const vVisor = box(.4, .15, .1, new THREE.MeshBasicMaterial({ color: 0x0f172a }), 0, .58, .22, visitorGroup);
+    
+    // Jetpack tanks on back
+    box(.2, .5, .2, jetpackMat, -.18, 0, -.28, visitorGroup);
+    box(.2, .5, .2, jetpackMat, .18, 0, -.28, visitorGroup);
+    const vFlame = box(.25, .4, .25, flameMat, 0, -.45, -.28, visitorGroup);
+
+    // Waving arm
+    const vArmRight = box(.18, .45, .18, charBodyMat, .42, .15, 0, visitorGroup);
+
+    // Visitor animation state machine: 'flying_in', 'stopped_waving', 'flying_away', 'hidden'
+    const visitorState = {
+      mode: 'hidden',
+      timer: 0,
+      nextTrigger: 5 + Math.random() * 8, // seconds before first appearance
+      progress: 0
+    };
+
+    // Surfer flight path across background
     const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
     const newPass = () => {
       g.dir = Math.random() < .5 ? -1 : 1;
@@ -370,6 +392,7 @@ window.addEventListener('pageshow', showPage);
     const loop = t => {
       const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
 
+      // --- Surfer update ---
       if (g.active) {
         g.p += (1.8 * dt) / g.len;
         const p = Math.min(g.p, 1);
@@ -387,6 +410,67 @@ window.addEventListener('pageshow', showPage);
         if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
       }
       dgeo.attributes.position.needsUpdate = true;
+
+      // --- Jetpack Character update ---
+      visitorState.timer += dt;
+      if (visitorState.mode === 'hidden') {
+        if (visitorState.timer >= visitorState.nextTrigger) {
+          visitorState.mode = 'flying_in';
+          visitorState.progress = 0;
+          visitorGroup.visible = true;
+          visitorState.timer = 0;
+        }
+      } else if (visitorState.mode === 'flying_in') {
+        visitorState.progress += dt * 0.5; // speed of flight in
+        // Fly from off-screen left/right to center-ish close to screen
+        const startX = -12;
+        const endX = 0;
+        const currentX = startX + (endX - startX) * Math.min(visitorState.progress, 1);
+        visitorGroup.position.set(currentX, -0.5 + Math.sin(t * 0.005) * 0.2, -5); // closer to camera (z = -5)
+        
+        // Jetpack flame flicker
+        vFlame.scale.y = 0.8 + Math.random() * 0.5;
+
+        if (visitorState.progress >= 1) {
+          visitorState.mode = 'stopped_waving';
+          visitorState.timer = 0;
+        }
+      } else if (visitorState.mode === 'stopped_waving') {
+        // Hover in place and wave at screen
+        visitorGroup.position.set(0, -0.5 + Math.sin(t * 0.004) * 0.15, -5);
+        vFlame.scale.y = 0.6 + Math.sin(t * 0.02) * 0.2; // gentle hover burn
+        
+        // Waving motion (rotate arm back and forth)
+        vArmRight.rotation.z = Math.sin(t * 0.015) * 0.8;
+
+        // Stay for 3 seconds waving, then fly off
+        if (visitorState.timer >= 3.0) {
+          visitorState.mode = 'flying_away';
+          visitorState.progress = 0;
+          visitorState.timer = 0;
+        }
+      } else if (visitorState.mode === 'flying_away') {
+        visitorState.progress += dt * 0.6;
+        const startX = 0;
+        const endX = 14; // fly off screen right
+        const currentX = startX + (endX - startX) * visitorState.progress;
+        
+        // Arc upwards as it flies away
+        const currentY = -0.5 + (visitorState.progress * 4);
+        visitorGroup.position.set(currentX, currentY, -5);
+        
+        // Jetpack boost flame
+        vFlame.scale.y = 1.5 + Math.random() * 0.8;
+        // Stop waving, point arm forward for flight
+        vArmRight.rotation.z = 0;
+
+        if (visitorState.progress >= 1) {
+          visitorState.mode = 'hidden';
+          visitorGroup.visible = false;
+          visitorState.timer = 0;
+          visitorState.nextTrigger = 12 + Math.random() * 15; // wait before next visit
+        }
+      }
 
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
