@@ -1,14 +1,14 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (LEGO GALACTUS EDITION)
+// (PURPLE COSMIC SURFER EDITION)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
 const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2a0b26"/>' +
-  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#ff86d7"/>' +
-  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#fff0fa"/></svg>');
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#1b082a"/>' +
+  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#b19cd9"/>' +
+  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#f3e8ff"/></svg>');
 
 function setFavicon(href) {
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Pink space background with a flying star that follows the mouse ----------
+// ---------- Deep space purple background with mouse star trail ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -121,7 +121,6 @@ window.addEventListener('pageshow', showPage);
   const parts = [];
   const shooters = [];
   const meteors = [];
-  const embers = [];
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -168,79 +167,14 @@ window.addEventListener('pageshow', showPage);
     g.closePath();
   };
 
-  const novas = [];
-  const boom = (x, y) => {
-    const ps = Array.from({ length: 44 }, () => {
-      const a = Math.random() * 6.283, v = 1.5 + Math.random() * 5.5;
-      return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: .014 + Math.random() * .016, r: .8 + Math.random() * 1.6 };
-    });
-    novas.push({ x, y, age: 0, ps, rot: Math.random() * .8 });
-    if (novas.length > 12) novas.shift();
-  };
-  addEventListener('pointerdown', e => boom(e.clientX, e.clientY));
-
-  const drawNovas = () => {
-    if (!novas.length) return;
-    ctx.globalCompositeOperation = 'lighter';
-    novas.forEach(n => {
-      n.age++;
-      const a = n.age, T = a / 70;
-      let g;
-
-      const ga = Math.max(0, 1 - T) * .35;
-      if (ga > 0) {
-        g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 75);
-        g.addColorStop(0, `rgba(255,190,235,${ga})`); g.addColorStop(.5, `rgba(255,134,215,${ga * .4})`); g.addColorStop(1, 'rgba(214,87,180,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, 75, 0, 6.28); ctx.fill();
-      }
-
-      if (a < 22) {
-        const f = 1 - a / 22, r = 12 + a * 2.4;
-        g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
-        g.addColorStop(0, `rgba(255,255,255,${f})`); g.addColorStop(.35, `rgba(255,200,240,${f * .6})`); g.addColorStop(1, 'rgba(255,134,215,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.fill();
-      }
-
-      if (a < 42) {
-        const f = 1 - a / 42, len = 16 + a * 3.4;
-        ctx.strokeStyle = `rgba(255,240,250,${f * .85})`; ctx.lineCap = 'round'; ctx.lineWidth = 1.8 * f + .4;
-        for (let i = 0; i < 4; i++) {
-          const an = n.rot + i * Math.PI / 4, L = i % 2 ? len * .5 : len;
-          ctx.beginPath();
-          ctx.moveTo(n.x - Math.cos(an) * L, n.y - Math.sin(an) * L);
-          ctx.lineTo(n.x + Math.cos(an) * L, n.y + Math.sin(an) * L); ctx.stroke();
-        }
-      }
-
-      [[a, '255,190,235', 90], [a - 5, '255,134,215', 75]].forEach(([age, col, R]) => {
-        if (age <= 0 || age > 60) return;
-        const k = age / 60, r = R * (1 - (1 - k) * (1 - k));
-        ctx.strokeStyle = `rgba(${col},${(1 - k) * .8})`; ctx.lineWidth = 3.2 * (1 - k) + .5;
-        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.28); ctx.stroke();
-      });
-
-      n.ps.forEach(p => {
-        p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy *= .95; p.life -= p.d;
-        if (p.life <= 0) return;
-        const col = p.life > .7 ? '255,255,255' : p.life > .4 ? '255,215,243' : p.life > .2 ? '255,160,222' : '214,87,180';
-        ctx.strokeStyle = `rgba(${col},${p.life})`; ctx.lineWidth = p.r;
-        ctx.beginPath(); ctx.moveTo(p.x - p.vx * 2, p.y - p.vy * 2); ctx.lineTo(p.x, p.y); ctx.stroke();
-        ctx.fillStyle = `rgba(${col},${p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.28); ctx.fill();
-      });
-    });
-    ctx.globalCompositeOperation = 'source-over';
-    for (let i = novas.length - 1; i >= 0; i--) if (novas[i].age > 90) novas.splice(i, 1);
-  };
-
   const drawSky = t => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
-    lg.addColorStop(0, '#0b0309'); lg.addColorStop(.55, '#1d0819'); lg.addColorStop(1, '#3a0e33');
+    lg.addColorStop(0, '#0a0216'); lg.addColorStop(.55, '#190a2e'); lg.addColorStop(1, '#2c104a');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
 
     const m = Math.max(w, h);
-    glow(w * .2 + Math.sin(t * .00007) * 60, h * .25, m * .5, '255,134,215', .17);
-    glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '214,87,180', .16);
-    glow(w * .55, h * .98, m * .45, '255,170,230', .14);
+    glow(w * .2 + Math.sin(t * .00007) * 60, h * .25, m * .5, '138,43,226', .18);
+    glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '75,0,130', .16);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
     stars.forEach(s => {
@@ -248,70 +182,10 @@ window.addEventListener('pageshow', showPage);
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
       const tw = calm ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
       ctx.globalAlpha = tw * (.35 + s.z * .65);
-      ctx.fillStyle = s.z > .85 ? '#ffd3f1' : '#fff2fb';
+      ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
       ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
     });
     ctx.globalAlpha = 1;
-
-    if (!calm && Math.random() < .004) {
-      const a = .5 + Math.random() * .3;
-      shooters.push({ x: Math.random() * w, y: Math.random() * h * .5, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, life: 1 });
-    }
-    shooters.forEach(s => {
-      s.x += s.vx; s.y += s.vy; s.life -= .018;
-      const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 9, s.y - s.vy * 9);
-      g.addColorStop(0, `rgba(255,230,247,${Math.max(s.life, 0)})`); g.addColorStop(1, 'rgba(255,134,215,0)');
-      ctx.strokeStyle = g; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
-    });
-    while (shooters.length && shooters[0].life <= 0) shooters.shift();
-
-    if (!calm && meteors.length < 2 && Math.random() < .0012) {
-      const a = 2.25 + Math.random() * .45, v = 5 + Math.random() * 3.5;
-      meteors.push({
-        x: w * (.25 + Math.random() * .85), y: -60,
-        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-        r: 2.6 + Math.random() * 2.4, tail: 150 + Math.random() * 110, rot: Math.random() * 6
-      });
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    meteors.forEach(m => {
-      m.x += m.vx; m.y += m.vy; m.rot += .08;
-      const sp = Math.hypot(m.vx, m.vy), ux = m.vx / sp, uy = m.vy / sp;
-      const tx = m.x - ux * m.tail, ty = m.y - uy * m.tail;
-      let g = ctx.createLinearGradient(m.x, m.y, tx, ty);
-      g.addColorStop(0, 'rgba(255,170,230,.55)'); g.addColorStop(.4, 'rgba(255,100,200,.18)'); g.addColorStop(1, 'rgba(214,60,170,0)');
-      ctx.fillStyle = g;
-      const nx = -uy * m.r * 1.5, ny = ux * m.r * 1.5;
-      ctx.beginPath(); ctx.moveTo(m.x + nx, m.y + ny); ctx.lineTo(tx, ty); ctx.lineTo(m.x - nx, m.y - ny); ctx.closePath(); ctx.fill();
-      g = ctx.createLinearGradient(m.x, m.y, tx, ty);
-      g.addColorStop(0, 'rgba(255,245,252,.95)'); g.addColorStop(1, 'rgba(255,170,230,0)');
-      ctx.strokeStyle = g; ctx.lineWidth = m.r * .7; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - ux * m.tail * .7, m.y - uy * m.tail * .7); ctx.stroke();
-      g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 5);
-      g.addColorStop(0, 'rgba(255,225,245,.85)'); g.addColorStop(.4, 'rgba(255,134,215,.3)'); g.addColorStop(1, 'rgba(255,100,200,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 5, 0, 6.28); ctx.fill();
-      ctx.fillStyle = '#fff0fa'; ctx.beginPath();
-      for (let i = 0; i < 7; i++) {
-        const an = m.rot + i * .8976, rr = m.r * (.85 + .3 * Math.sin(i * 2.3 + m.rot));
-        i ? ctx.lineTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr) : ctx.moveTo(m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr);
-      }
-      ctx.closePath(); ctx.fill();
-      if (Math.random() < .45) embers.push({ x: m.x, y: m.y, vx: -ux * .6 + (Math.random() - .5) * 1.2, vy: -uy * .6 + (Math.random() - .5) * 1.2, life: 1 });
-    });
-    embers.forEach(e => {
-      e.x += e.vx; e.y += e.vy; e.life -= .025;
-      ctx.fillStyle = `rgba(255,160,225,${Math.max(e.life, 0) * .8})`;
-      ctx.beginPath(); ctx.arc(e.x, e.y, 1.1, 0, 6.28); ctx.fill();
-    });
-    ctx.globalCompositeOperation = 'source-over';
-    while (embers.length && embers[0].life <= 0) embers.shift();
-    for (let i = meteors.length - 1; i >= 0; i--) {
-      const m = meteors[i];
-      if (m.x < -350 || m.y > h + 350) meteors.splice(i, 1);
-    }
-
-    drawNovas();
   };
 
   const drawStar = (power, t) => {
@@ -323,28 +197,13 @@ window.addEventListener('pageshow', showPage);
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 1; i < n; i++) {
         const k = i / n, a = trail[i - 1], b = trail[i];
-        const wd = pass ? 1 + k * 4 * (.6 + power * .6) : 3 + k * 16 * (.6 + power * .6);
         rx.strokeStyle = pass
-          ? `rgba(255,${200 + k * 55 | 0},${240 + k * 15 | 0},${k * .85})`
-          : `rgba(255,${100 + k * 60 | 0},${200 + k * 20 | 0},${k * .28})`;
-        rx.lineWidth = wd;
+          ? `rgba(216,180,254,${k * .85})`
+          : `rgba(138,43,226,${k * .28})`;
+        rx.lineWidth = pass ? 1 + k * 4 * (.6 + power * .6) : 3 + k * 16 * (.6 + power * .6);
         rx.beginPath(); rx.moveTo(a.x, a.y); rx.lineTo(b.x, b.y); rx.stroke();
       }
     }
-
-    parts.forEach(p => {
-      p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy *= .97; p.life -= p.decay;
-      if (p.life <= 0) return;
-      const g = rx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
-      g.addColorStop(0, `rgba(255,235,250,${p.life})`); g.addColorStop(1, 'rgba(255,134,215,0)');
-      rx.fillStyle = g; rx.beginPath(); rx.arc(p.x, p.y, p.r * 3, 0, 6.28); rx.fill();
-      if (p.big) {
-        rx.strokeStyle = `rgba(255,245,252,${p.life * .9})`; rx.lineWidth = .9;
-        const L = p.r * 5 * p.life;
-        rx.beginPath(); rx.moveTo(p.x - L, p.y); rx.lineTo(p.x + L, p.y); rx.moveTo(p.x, p.y - L); rx.lineTo(p.x, p.y + L); rx.stroke();
-      }
-    });
-    while (parts.length && parts[0].life <= 0) parts.shift();
 
     rx.save();
     rx.translate(rocket.x, rocket.y + Math.sin(t * .004) * 1.5);
@@ -352,21 +211,15 @@ window.addEventListener('pageshow', showPage);
     rx.scale(1.25 * pulse, 1.25 * pulse);
 
     let g = rx.createRadialGradient(0, 0, 4, 0, 0, 54);
-    g.addColorStop(0, 'rgba(255,134,215,.45)'); g.addColorStop(1, 'rgba(255,134,215,0)');
+    g.addColorStop(0, 'rgba(168,85,247,.45)'); g.addColorStop(1, 'rgba(75,0,130,0)');
     rx.fillStyle = g; rx.beginPath(); rx.arc(0, 0, 54, 0, 6.28); rx.fill();
     rx.globalCompositeOperation = 'source-over';
 
     rx.rotate(rocket.spin);
     g = rx.createLinearGradient(-20, -20, 20, 20);
-    g.addColorStop(0, '#fff0fa'); g.addColorStop(.45, '#ff86d7'); g.addColorStop(1, '#d44fb0');
-    rx.fillStyle = g; rx.strokeStyle = '#ff86d7'; rx.lineWidth = 4;
+    g.addColorStop(0, '#f3e8ff'); g.addColorStop(.45, '#a855f7'); g.addColorStop(1, '#6b21a8');
+    rx.fillStyle = g; rx.strokeStyle = '#c084fc'; rx.lineWidth = 4;
     starPath(rx, 19, 8.6); rx.fill(); rx.stroke();
-    g = rx.createLinearGradient(-10, -12, 10, 10);
-    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,190,235,.35)');
-    rx.fillStyle = g; rx.strokeStyle = 'rgba(255,225,245,.6)'; rx.lineWidth = 1.5;
-    starPath(rx, 11, 5); rx.fill(); rx.stroke();
-    rx.fillStyle = '#fff'; rx.beginPath(); rx.arc(0, 0, 2.6, 0, 6.28); rx.fill();
-
     rx.restore();
   };
 
@@ -412,20 +265,13 @@ window.addEventListener('pageshow', showPage);
     const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
     while (trail.length > maxTrail) trail.shift();
 
-    if (Math.random() < .35 + f * .5) parts.push({
-      x: rocket.x + (Math.random() - .5) * 14, y: rocket.y + (Math.random() - .5) * 14,
-      vx: -rocket.vx * .12 + (Math.random() - .5) * 1.2, vy: -rocket.vy * .12 + (Math.random() - .5) * 1.2,
-      r: .6 + Math.random() * 1.2, life: 1, decay: .02 + Math.random() * .02, big: Math.random() < .35
-    });
-    if (parts.length > 160) parts.splice(0, parts.length - 160);
-
     drawStar(f, t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 })();
 
-// ---------- LEGO Galactus Cosmic Giant (3D, Three.js) ----------
+// ---------- Purple Metallic Cosmic Surfer (3D, Three.js) ----------
 (() => {
   if (!document.getElementById('bg')) return;
   const sc = document.createElement('script');
@@ -453,119 +299,55 @@ window.addEventListener('pageshow', showPage);
     };
     fit(); addEventListener('resize', fit);
 
-    // Lighting styled around LEGO Galactus's magenta and purple tones
-    scene.add(new THREE.AmbientLight(0x51204e, 1.2));
-    const key = new THREE.DirectionalLight(0xff86d7, 1.8); key.position.set(-6, 8, 10); scene.add(key);
-    const rim = new THREE.DirectionalLight(0xa64ca6, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
+    // Purple / Indigo Cosmic Lighting
+    scene.add(new THREE.AmbientLight(0x4c1d95, 1.3));
+    const key = new THREE.DirectionalLight(0xd8b4fe, 1.8); key.position.set(-6, 8, 10); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9333ea, 1.5); rim.position.set(8, -2, -6); scene.add(rim);
 
     // Stardust stream
     const N = 360, dpos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { dpos[i * 3] = (Math.random() - .5) * 130; dpos[i * 3 + 1] = (Math.random() - .5) * 60; dpos[i * 3 + 2] = -8 - Math.random() * 55; }
     const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffa6e1, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
+    scene.add(new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xd8b4fe, size: .35, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })));
     let dustDir = 1;
 
-    // LEGO Galactus Material Palette (Magenta, Deep Purple, and Metallic Accents)
-    const legoMagenta = new THREE.MeshStandardMaterial({ color: 0xd938a5, metalness: .4, roughness: .3 });
-    const legoPurple = new THREE.MeshStandardMaterial({ color: 0x68268c, metalness: .4, roughness: .3 });
-    const legoDark = new THREE.MeshStandardMaterial({ color: 0x240822, metalness: .5, roughness: .5 });
+    // Liquid Purple Chrome & Plasma Materials
+    const purpleChrome = new THREE.MeshStandardMaterial({ color: 0x7e22ce, metalness: .9, roughness: .15, emissive: 0x2e1065 });
+    const violetSilver = new THREE.MeshStandardMaterial({ color: 0xc084fc, metalness: .85, roughness: .2 });
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, metalness: .95, roughness: .1, emissive: 0x581c87 });
     const glowW = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const glowPink = new THREE.MeshBasicMaterial({ color: 0xff86d7 });
-    const capeM = new THREE.MeshStandardMaterial({ color: 0x801c6e, emissive: 0x2a0624, roughness: .8, metalness: .1, side: THREE.DoubleSide, transparent: true, opacity: .92 });
 
     const add = (geo, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
     };
     const box = (w2, h2, d2, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w2, h2, d2), mat, x, y, z, parent);
-    const stud = (r, hh, mat, x, y, z, parent) => add(new THREE.CylinderGeometry(r, r, hh, 14), mat, x, y, z, parent);
 
-    const LOGO_URL = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
-    const LOGO_SIZE = 1.7;
-    const logoTex = new THREE.TextureLoader().setCrossOrigin('anonymous').load(LOGO_URL, undefined, undefined, () => {
-      const c = document.createElement('canvas'); c.width = c.height = 128;
-      const g = c.getContext('2d'); g.fillStyle = '#ff86d7'; g.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 26 : 58;
-        const x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r;
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.closePath(); g.fill();
-      logoTex.image = c; logoTex.needsUpdate = true;
-    });
-
+    // Build Surfer & Plasma Board Rig
     const fig = new THREE.Group();
-    const hip = new THREE.Group(); fig.add(hip);
-    box(2.3, .7, 1.25, legoDark, 0, 0, 0, hip);
-
-    const torso = new THREE.Group(); torso.position.y = .35; hip.add(torso);
-    box(2.6, 2.6, 1.4, legoMagenta, 0, 1.3, 0, torso);
-    box(2.65, .3, 1.45, legoPurple, 0, .15, 0, torso);
-    box(1.8, 1.3, .22, legoPurple, 0, 1.5, .78, torso);
-
-    const logo = new THREE.Mesh(
-      new THREE.PlaneGeometry(LOGO_SIZE, LOGO_SIZE),
-      new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false })
-    );
-    logo.position.set(0, 1.5, .95); logo.renderOrder = 2; torso.add(logo);
-
-    const coreLight = new THREE.PointLight(0xff86d7, 2.4, 40); coreLight.position.set(0, 1.5, 2); torso.add(coreLight);
-
-    // Head & LEGO Galactus Horned Helmet Crown
-    const head = new THREE.Group(); head.position.y = 3.2; torso.add(head);
-    add(new THREE.CylinderGeometry(.85, .85, 1.2, 20), legoMagenta, 0, 0, 0, head);
     
-    // Iconic large angled horn pieces matching the reference image[cite: 1]
-    const crown = new THREE.Group(); crown.position.y = .55; head.add(crown);
-    add(new THREE.BoxGeometry(1.6, .3, 1.1), legoMagenta, 0, 0, 0, crown);
-    box(.4, 2.0, .4, legoMagenta, -1.3, 1.2, 0, crown); // Left giant horn wing
-    box(.4, 2.0, .4, legoMagenta, 1.3, 1.2, 0, crown);  // Right giant horn wing
+    // Sleek Cosmic Board underneath
+    const board = box(4.5, .12, .9, boardMat, 0, -1.5, 0, fig);
+    const boardGlow = new THREE.PointLight(0xa855f7, 2.0, 25); boardGlow.position.set(0, -1.5, 0); fig.add(boardGlow);
 
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.4), glowW); gem.position.set(0, 2.2, 0); crown.add(gem);
+    // Surfer Body (Streamlined / Surfing Stance)
+    const torso = box(.9, 1.6, .6, purpleChrome, 0, -.3, 0, fig);
+    torso.rotation.x = .2;
+
+    // Head with glowing white eyes
+    const head = box(.6, .6, .6, violetSilver, 0, .8, -.1, fig);
     const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    [-1, 1].forEach(sd => box(.26, .32, .12, eyeM, sd * .3, .1, .83, head));
+    [-.15, .15].forEach(sd => box(.12, .08, .08, eyeM, sd, .85, -.4, fig));
 
-    const gc = document.createElement('canvas'); gc.width = gc.height = 64;
-    const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(.35, 'rgba(255,134,215,.55)'); gg.addColorStop(1, 'rgba(255,134,215,0)');
-    gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
-    const glowTex = new THREE.CanvasTexture(gc);
-    const mkGlow = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    const eyeGlows = [-1, 1].map(sd => { const sp = mkGlow(); sp.scale.set(1.5, 1.5, 1); sp.position.set(sd * .3, .1, 1.0); head.add(sp); return sp; });
-    const eyeLight = new THREE.PointLight(0xff86d7, 1.6, 18); eyeLight.position.set(0, .1, 1.6); head.add(eyeLight);
-    const coreGlow = mkGlow(); coreGlow.scale.set(3.6, 3.6, 1); coreGlow.position.set(0, 1.5, 1.1); torso.add(coreGlow);
-    box(.55, .09, .08, glowPink, 0, -.3, .8, head);
-
-    const ringA = new THREE.MeshStandardMaterial({ color: 0xd938a5, metalness: .4, roughness: .3, flatShading: true });
-    const ringB = new THREE.MeshStandardMaterial({ color: 0x68268c, metalness: .5, roughness: .3, emissive: 0x2a0624, flatShading: true });
-    const rings = new THREE.Group(); head.add(rings);
-    [[1.7, .09, 0, 0], [2.1, .08, 1.1, .4], [2.5, .07, .5, 1.2]].forEach(([R, r, rx, rz], i) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(R, r, 4, 12), i === 1 ? ringB : ringA);
-      ring.rotation.set(Math.PI / 2 + rx * .4, 0, rz); ring.userData.sp = (i % 2 ? -1 : 1) * (.35 + i * .15);
-      rings.add(ring);
-    });
-
-    const arms = [], fores = [], legs = [], shins = [];
+    // Arms outstretched dynamically
     [-1, 1].forEach(sd => {
-      const arm = new THREE.Group(); arm.position.set(sd * 1.75, 2.35, 0); arm.userData.sd = sd; torso.add(arm);
-      box(.95, .9, .95, legoPurple, 0, .1, 0, arm);
-      stud(.3, .2, legoPurple, 0, .65, 0, arm);
-      box(.85, 1.7, .85, legoPurple, 0, -.75, 0, arm);
-      const fore = new THREE.Group(); fore.position.y = -1.6; arm.add(fore);
-      box(.8, 1.6, .8, legoMagenta, 0, -.8, 0, fore);
-      add(new THREE.CylinderGeometry(.45, .45, .7, 14), legoDark, 0, -1.9, 0, fore);
-      arms.push(arm); fores.push(fore);
-
-      const leg = new THREE.Group(); leg.position.set(sd * .6, -.3, 0); leg.userData.sd = sd; hip.add(leg);
-      box(1.05, 1.7, 1.15, legoPurple, 0, -.85, 0, leg);
-      const shin = new THREE.Group(); shin.position.y = -1.7; leg.add(shin);
-      box(1.0, 1.6, 1.1, legoMagenta, 0, -.8, 0, shin);
-      box(1.15, .5, 1.6, legoPurple, 0, -1.85, .2, shin);
-      legs.push(leg); shins.push(shin);
+      const arm = box(.3, 1.2, .3, violetSilver, sd * .7, .1, 0, fig);
+      arm.rotation.z = sd * .4;
     });
 
-    const capeGeo = new THREE.PlaneGeometry(4, 8, 14, 24); capeGeo.translate(0, -4, 0);
-    const cape = new THREE.Mesh(capeGeo, capeM); cape.position.set(0, 2.5, -.85); torso.add(cape);
-    const base = capeGeo.attributes.position.array.slice();
+    // Legs planted on board
+    [-1, 1].forEach(sd => {
+      box(.35, 1.3, .35, purpleChrome, sd * .25, -1.0, sd * .1, fig);
+    });
 
     fig.scale.setScalar(1.4);
     const body = new THREE.Group(); body.add(fig);
@@ -573,6 +355,7 @@ window.addEventListener('pageshow', showPage);
     const root = new THREE.Group(); root.add(pivot); scene.add(root);
     root.visible = false;
 
+    // Flight path across background
     const g = { active: false, wait: 1.5, p: 0, len: 1, dir: 1, x0: 0, x1: 0, y: 0, z: -30 };
     const newPass = () => {
       g.dir = Math.random() < .5 ? -1 : 1;
@@ -588,50 +371,22 @@ window.addEventListener('pageshow', showPage);
       const dt = Math.min((t - (last || t)) / 1000, .05); last = t;
 
       if (g.active) {
-        g.p += (1.6 * dt) / g.len;
+        g.p += (1.8 * dt) / g.len;
         const p = Math.min(g.p, 1);
-        root.position.set(g.x0 + (g.x1 - g.x0) * p, g.y + Math.sin(p * Math.PI * 2) * 1.8, g.z + Math.sin(p * Math.PI) * 4);
+        root.position.set(g.x0 + (g.x1 - g.x0) * p, g.y + Math.sin(p * Math.PI * 2) * 1.5, g.z);
         if (g.p >= 1) { g.active = false; root.visible = false; g.wait = 3 + Math.random() * 6; }
       } else if ((g.wait -= dt) <= 0) newPass();
 
-      body.rotation.z = -g.dir * Math.PI / 2 + Math.sin(t * .0007) * .05;
-      pivot.rotation.y = Math.sin(t * .00035) * .65 + .15 * g.dir;
-      pivot.rotation.x = Math.sin(t * .0005) * .25;
-      rings.children.forEach(r => { r.rotation.z += r.userData.sp * dt; });
-      const pu = 1 + Math.sin(t * .004) * .12;
-      eyeGlows.forEach(e => e.scale.set(1.5 * pu, 1.5 * pu, 1)); coreGlow.scale.set(3.6 * pu, 3.6 * pu, 1);
-      gem.rotation.y += dt * .8; gem.position.y = 2.2 + Math.sin(t * .0015) * .12;
+      body.rotation.z = -g.dir * .2 + Math.sin(t * .001) * .08;
+      pivot.rotation.y = .3 * g.dir;
       if (g.active) dustDir = g.dir;
+
       for (let i = 0; i < N; i++) {
         const z = dpos[i * 3 + 2];
-        dpos[i * 3] -= dustDir * 2.5 * ((70 + z) / 60) * (g.active ? 1 : .3) * dt;
+        dpos[i * 3] -= dustDir * 3.0 * ((70 + z) / 60) * (g.active ? 1 : .3) * dt;
         if (dpos[i * 3] < -65) dpos[i * 3] = 65; else if (dpos[i * 3] > 65) dpos[i * 3] = -65;
       }
       dgeo.attributes.position.needsUpdate = true;
-
-      const ph = t * .0016;
-      hip.rotation.x = Math.sin(ph) * .1;
-      torso.rotation.x = Math.sin(ph - .6) * .12; torso.rotation.z = Math.sin(ph * .7) * .06;
-      head.rotation.x = Math.sin(ph - 1.2) * .15; head.rotation.y = Math.sin(ph * .6) * .25;
-      arms.forEach((a, i) => {
-        a.rotation.z = a.userData.sd * (.55 + Math.sin(ph * 1.1 + i) * .22);
-        a.rotation.x = Math.sin(ph - .4 + i * .5) * .3;
-        fores[i].rotation.x = .3 + Math.sin(ph - .9 + i * .5) * .45;
-      });
-      legs.forEach((l, i) => {
-        l.rotation.x = Math.sin(ph - 1.6 + i * .6) * .28;
-        l.rotation.z = l.userData.sd * .05;
-        shins[i].rotation.x = .15 + Math.sin(ph - 2.2 + i * .6) * .35;
-      });
-      coreLight.intensity = 2.4 + Math.sin(t * .003) * .5;
-
-      const pos = capeGeo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = base[i * 3], y = base[i * 3 + 1], k = -y / 8;
-        pos.setX(i, x * (1 + k * .35));
-        pos.setZ(i, Math.sin(y * .9 + t * .0025 + x * .5) * .55 * k - k * k * 1.2);
-      }
-      pos.needsUpdate = true; capeGeo.computeVertexNormals();
 
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
