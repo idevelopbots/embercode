@@ -361,21 +361,71 @@ window.addEventListener('pageshow', showPage);
     c.classList.remove('qshake'); void c.offsetWidth; c.classList.add('qshake');
   };
 
-  // Quotes only fire on empty background, never when clicking anything that is UI
-  const UI_SELECTOR = 'a, button, input, textarea, select, summary, label, option, ' +
-    '[role="button"], [role="link"], [role="tab"], [role="menuitem"], [onclick], [tabindex], ' +
-    'nav, header, footer, .ann, .card, .brand, main, section, article, aside, form, ' +
-    'dialog, [role="dialog"], .modal, .menu, .qhit';
-  const isUI = el => {
-    if (!el || !el.closest) return false;
-    if (el.closest(UI_SELECTOR)) return true;
-    try { return getComputedStyle(el).cursor === 'pointer'; } catch (err) { return false; }
+  // Quotes only fire when the pointer is over open space. We look at what is
+  // actually under the pointer: controls, painted boxes (cards, bars, buttons),
+  // images and real text count as UI. Transparent layout wrappers do not.
+  const INTERACTIVE = 'a, button, input, textarea, select, summary, label, option, ' +
+    '[role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="dialog"], ' +
+    '[onclick], [tabindex], dialog, .qhit';
+  const SKIP = el => el === document.documentElement || el === document.body ||
+    el === c || el === rc || el.classList.contains('qflash');
+
+  const isPainted = cs => {
+    const bg = cs.backgroundColor;
+    const m = bg.match(/rgba?\(([^)]+)\)/);
+    let opaque = false;
+    if (m) {
+      const p = m[1].split(/[,\s/]+/).filter(Boolean);
+      opaque = p.length < 4 || parseFloat(p[3]) > 0.02;
+    }
+    return opaque ||
+      (cs.backgroundImage && cs.backgroundImage !== 'none') ||
+      parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 ||
+      parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 ||
+      (cs.boxShadow && cs.boxShadow !== 'none') ||
+      (cs.backdropFilter && cs.backdropFilter !== 'none');
   };
+
+  const overText = (el, x, y) => {
+    const pad = 4;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+      const r = document.createRange();
+      r.selectNodeContents(n);
+      for (const q of r.getClientRects()) {
+        if (x >= q.left - pad && x <= q.right + pad && y >= q.top - pad && y <= q.bottom + pad) return true;
+      }
+    }
+    return false;
+  };
+
+  const onUI = (x, y) => {
+    const stack = document.elementsFromPoint(x, y);
+    for (const el of stack) {
+      if (SKIP(el)) continue;
+      if (el.closest(INTERACTIVE)) return true;
+      if (/^(IMG|SVG|VIDEO|CANVAS|IFRAME|PICTURE|HR)$/i.test(el.tagName)) return true;
+      let cs;
+      try { cs = getComputedStyle(el); } catch (err) { continue; }
+      if (cs.cursor === 'pointer') return true;
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      if (isPainted(cs)) return true;
+      if (overText(el, x, y)) return true;
+    }
+    return false;
+  };
+
+  let downAt = null, lastQuote = 0;
+  addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; }, true);
 
   addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0) return;
-    if (isUI(e.target)) return;
-    if (getSelection && String(getSelection())) return; // don't fire while selecting text
+    const now = performance.now();
+    if (now - lastQuote < 350) return;                                  // cooldown
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) return; // drag, not click
+    if (String(getSelection() || '')) return;                          // selecting text
+    if (onUI(e.clientX, e.clientY)) return;
+    lastQuote = now;
     showQuote(e.clientX, e.clientY);
   });
 
