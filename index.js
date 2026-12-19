@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (FAST BLACK HOLE, SAFE NAVIGATION, SUPERNOVA + QUOTE HITS)
+// (SAFE NAVIGATION + QUOTE HITS)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Space Background with Fast Black Hole, Safe Navigation, Supernova & Quote Hits ----------
+// ---------- Space Background with Quote Hits ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -116,23 +116,8 @@ window.addEventListener('pageshow', showPage);
   let w, h, dpr, stars = [];
 
   const mouse = { x: 0, y: 0 };
-  const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, alpha: 1, swallowed: false };
+  const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0,  };
   const trail = [];
-
-  let blackHole = null;
-
-  // Cache only content UI elements, completely skipping <nav> and headers to keep navigation working
-  let uiElements = [];
-  const cacheUI = () => {
-    uiElements = Array.from(document.querySelectorAll('main, section, article, footer, .card')).map(el => {
-      const rect = el.getBoundingClientRect();
-      return {
-        el,
-        baseX: rect.left + rect.width / 2,
-        baseY: rect.top + rect.height / 2
-      };
-    });
-  };
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -143,13 +128,10 @@ window.addEventListener('pageshow', showPage);
     const n = Math.round((w * h) / 4200);
     stars = Array.from({ length: n }, () => ({
       x: Math.random() * w, y: Math.random() * h,
-      z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
-      alpha: 1, swallowed: false
+      z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6
     }));
-    cacheUI();
   };
   resize(); addEventListener('resize', resize);
-  setTimeout(cacheUI, 1000);
 
   mouse.x = rocket.x = w * .5;
   mouse.y = rocket.y = h * .75;
@@ -256,13 +238,11 @@ window.addEventListener('pageshow', showPage);
       font:italic 900 clamp(22px,4.6vw,40px)/1.06 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;
       letter-spacing:.01em;text-transform:uppercase;transform-origin:center;will-change:transform,opacity;
       animation:qslam 2.4s cubic-bezier(.2,.8,.2,1) forwards}
-    .qhit .qt{position:relative;display:inline-block;isolation:isolate;
-      background:linear-gradient(180deg,#fff 0%,#f3e8ff 38%,#c084fc 72%,#7e22ce 100%);
-      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-      filter:drop-shadow(0 0 14px rgba(168,85,247,.85))}
+    .qhit .qt{position:relative;display:inline-block;isolation:isolate;color:#fff;
+      -webkit-text-fill-color:#fff;filter:drop-shadow(0 0 12px rgba(168,85,247,.8))}
     .qhit .qt::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;
-      -webkit-text-fill-color:#2e0a4f;color:#2e0a4f;-webkit-text-stroke:8px #2e0a4f;
-      text-shadow:3px 4px 0 #12021f}
+      -webkit-text-fill-color:#9333ea;color:#9333ea;-webkit-text-stroke:8px #9333ea;
+      text-shadow:3px 4px 0 #3b0764}
     @keyframes qslam{
       0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot)) scale(3.4) skewX(-16deg);filter:blur(10px)}
       13%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(.9) skewX(-8deg);filter:blur(0)}
@@ -381,31 +361,22 @@ window.addEventListener('pageshow', showPage);
     c.classList.remove('qshake'); void c.offsetWidth; c.classList.add('qshake');
   };
 
+  // Quotes only fire on empty background, never when clicking anything that is UI
+  const UI_SELECTOR = 'a, button, input, textarea, select, summary, label, option, ' +
+    '[role="button"], [role="link"], [role="tab"], [role="menuitem"], [onclick], [tabindex], ' +
+    'nav, header, footer, .ann, .card, .brand, main, section, article, aside, form, ' +
+    'dialog, [role="dialog"], .modal, .menu, .qhit';
+  const isUI = el => {
+    if (!el || !el.closest) return false;
+    if (el.closest(UI_SELECTOR)) return true;
+    try { return getComputedStyle(el).cursor === 'pointer'; } catch (err) { return false; }
+  };
+
   addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('a, button, input, textarea, select, summary, label')) return;
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (isUI(e.target)) return;
+    if (getSelection && String(getSelection())) return; // don't fire while selecting text
     showQuote(e.clientX, e.clientY);
-  });
-
-  // Click to spawn fast black hole
-  addEventListener('click', e => {
-    if (blackHole) return;
-    cacheUI();
-    
-    blackHole = {
-      x: e.clientX,
-      y: e.clientY,
-      radius: 6,
-      timer: 0,
-      maxTime: 6, // Faster duration (reduced from 14s to 6s)
-      state: 'pulling'
-    };
-
-    stars.forEach(s => {
-      s.swallowed = false;
-      s.alpha = 1;
-    });
-    rocket.swallowed = false;
-    rocket.alpha = 1;
   });
 
   const glow = (x, y, r, rgb, a) => {
@@ -425,7 +396,7 @@ window.addEventListener('pageshow', showPage);
     g.closePath();
   };
 
-  const drawSky = (t, dt) => {
+  const drawSky = t => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
     lg.addColorStop(0, '#0a0216'); lg.addColorStop(.55, '#190a2e'); lg.addColorStop(1, '#2c104a');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
@@ -436,146 +407,26 @@ window.addEventListener('pageshow', showPage);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
 
-    if (blackHole) {
-      blackHole.timer += dt;
-
-      if (blackHole.state === 'pulling') {
-        blackHole.radius = Math.min(80, 6 + (blackHole.timer / blackHole.maxTime) * 74);
-
-        // Fast background star suction
-        stars.forEach(s => {
-          const sx = s.x - ox * s.z * .02;
-          const sy = s.y - oy * s.z * .02;
-          const dist = Math.hypot(blackHole.x - sx, blackHole.y - sy);
-          
-          if (!s.swallowed) {
-            const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
-            const pullSpeed = Math.max(2, (400 - dist) * 0.1);
-            s.x += Math.cos(angle + 0.4) * pullSpeed;
-            s.y += Math.sin(angle + 0.4) * pullSpeed;
-            s.alpha = Math.max(0, dist / 100);
-
-            if (dist <= blackHole.radius + 2) {
-              s.swallowed = true;
-            }
-          }
-        });
-
-        // Fast mouse star pull
-        const rDist = Math.hypot(blackHole.x - rocket.x, blackHole.y - rocket.y);
-        if (!rocket.swallowed) {
-          const rAngle = Math.atan2(blackHole.y - rocket.y, blackHole.x - rocket.x);
-          rocket.x += Math.cos(rAngle + 0.3) * Math.min(15, (400 - rDist) * 0.15);
-          rocket.y += Math.sin(rAngle + 0.3) * Math.min(15, (400 - rDist) * 0.15);
-          rocket.alpha = Math.max(0, rDist / 100);
-
-          if (rDist <= blackHole.radius + 2) {
-            rocket.swallowed = true;
-          }
-        }
-
-        // Fast UI suction distortion
-        uiElements.forEach(({ el, baseX, baseY }) => {
-          const dx = blackHole.x - baseX;
-          const dy = blackHole.y - baseY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 600) {
-            const factor = Math.min(1, (600 - dist) / 600);
-            const pullX = (dx / dist) * factor * 180 * (blackHole.timer / 2);
-            const pullY = (dy / dist) * factor * 180 * (blackHole.timer / 2);
-            const scale = Math.max(0.01, 1 - factor * 0.95 * (blackHole.timer / blackHole.maxTime));
-            const rotate = factor * (blackHole.timer * 35);
-            el.style.transform = `translate(${pullX}px, ${pullY}px) scale(${scale}) rotate(${rotate}deg)`;
-            el.style.opacity = Math.max(0, 1 - factor * 1.5);
-          }
-        });
-
-        // Render Black Hole
-        ctx.save();
-        const diskG = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.5, blackHole.x, blackHole.y, blackHole.radius * 3.5);
-        diskG.addColorStop(0, 'rgba(0,0,0,1)');
-        diskG.addColorStop(0.3, 'rgba(243,232,255,0.95)');
-        diskG.addColorStop(0.6, 'rgba(168,85,247,0.7)');
-        diskG.addColorStop(1, 'rgba(75,0,130,0)');
-        ctx.fillStyle = diskG;
-        ctx.beginPath();
-        ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 3.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#000000';
-        ctx.beginPath();
-        ctx.arc(blackHole.x, blackHole.y, blackHole.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#f3e8ff';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.restore();
-
-        if (blackHole.timer >= blackHole.maxTime) {
-          blackHole.state = 'supernova';
-          blackHole.supernovaRadius = blackHole.radius;
-        }
-
-      } else if (blackHole.state === 'supernova') {
-        blackHole.supernovaRadius += dt * 1400;
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const blastG = ctx.createRadialGradient(blackHole.x, blackHole.y, 0, blackHole.x, blackHole.y, blackHole.supernovaRadius);
-        blastG.addColorStop(0, 'rgba(255,255,255,1)');
-        blastG.addColorStop(0.12, 'rgba(243,232,255,0.95)');
-        blastG.addColorStop(0.45, 'rgba(168,85,247,0.7)');
-        blastG.addColorStop(1, 'rgba(75,0,130,0)');
-        ctx.fillStyle = blastG;
-        ctx.beginPath();
-        ctx.arc(blackHole.x, blackHole.y, blackHole.supernovaRadius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Restore UI elements instantly on explosion wave
-        if (blackHole.supernovaRadius > 150) {
-          uiElements.forEach(({ el }) => {
-            el.style.transform = 'none';
-            el.style.opacity = '1';
-          });
-        }
-
-        if (blackHole.supernovaRadius > Math.hypot(w, h)) {
-          stars = Array.from({ length: Math.round((w * h) / 4200) }, () => ({
-            x: Math.random() * w, y: Math.random() * h,
-            z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
-            alpha: 1, swallowed: false
-          }));
-          rocket.swallowed = false;
-          rocket.alpha = 1;
-          blackHole = null;
-        }
-      }
-    }
-
     stars.forEach(s => {
-      if (!calm && !blackHole) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
+      if (!calm) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
       const tw = calm ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
       
-      if (!s.swallowed) {
-        ctx.globalAlpha = tw * (.35 + s.z * .65) * (s.alpha !== undefined ? s.alpha : 1);
-        ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
-        ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
-      }
+      ctx.globalAlpha = tw * (.35 + s.z * .65);
+      ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
+      ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
     });
     ctx.globalAlpha = 1;
   };
 
   const drawStar = (power, t) => {
     rx.clearRect(0, 0, w, h);
-    if (rocket.swallowed && (!blackHole || blackHole.state !== 'supernova')) return;
 
     rx.globalCompositeOperation = 'lighter';
     rx.lineCap = 'round'; rx.lineJoin = 'round';
 
     const n = trail.length;
-    if (!rocket.swallowed) {
+    {
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 1; i < n; i++) {
           const k = i / n, a = trail[i - 1], b = trail[i];
@@ -592,8 +443,6 @@ window.addEventListener('pageshow', showPage);
     rx.translate(rocket.x, rocket.y + Math.sin(t * .004) * 1.5);
     const pulse = 1 + Math.sin(t * .008) * .04 + power * .08;
     rx.scale(1.25 * pulse, 1.25 * pulse);
-
-    rx.globalAlpha = rocket.alpha !== undefined ? rocket.alpha : 1;
 
     let g = rx.createRadialGradient(0, 0, 4, 0, 0, 54);
     g.addColorStop(0, 'rgba(168,85,247,.45)'); g.addColorStop(1, 'rgba(75,0,130,0)');
@@ -613,7 +462,7 @@ window.addEventListener('pageshow', showPage);
     const dt = Math.min((t - lastTime) / 1000, 0.1);
     lastTime = t;
 
-    drawSky(t, dt);
+    drawSky(t);
 
     if (!moved) {
       mouse.x = w * .5 + Math.cos(t * .0008) * Math.min(w * .25, 220);
@@ -640,15 +489,11 @@ window.addEventListener('pageshow', showPage);
       k = .09;
     }
     
-    if (!rocket.swallowed) {
+    {
       rocket.vx += (tx0 - rocket.x) * k;
       rocket.vy += (ty0 - rocket.y) * k;
       rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
       rocket.x += rocket.vx; rocket.y += rocket.vy;
-    }
-
-    if (blackHole && blackHole.state === 'supernova' && rocket.alpha < 1) {
-      rocket.alpha = Math.min(1, rocket.alpha + dt * 1.5);
     }
 
     const speed = Math.hypot(rocket.vx, rocket.vy);
@@ -657,13 +502,9 @@ window.addEventListener('pageshow', showPage);
 
     rocket.spin += .02 + speed * .012;
 
-    if (!rocket.swallowed) {
-      trail.push({ x: rocket.x, y: rocket.y });
-      const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
-      while (trail.length > maxTrail) trail.shift();
-    } else {
-      trail.length = 0;
-    }
+    trail.push({ x: rocket.x, y: rocket.y });
+    const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
+    while (trail.length > maxTrail) trail.shift();
 
     drawStar(f, t);
     drawFx(dt); // impact rings, speed lines and sparks from quote hits
