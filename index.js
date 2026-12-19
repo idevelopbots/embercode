@@ -119,8 +119,7 @@ window.addEventListener('pageshow', showPage);
   const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, alpha: 1, swallowed: false };
   const trail = [];
 
-  // Black hole & supernova interactive state
-  let blackHole = null; // { x, y, radius, timer, maxTime, state: 'pulling' | 'supernova', supernovaRadius }
+  let blackHole = null;
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -150,16 +149,15 @@ window.addEventListener('pageshow', showPage);
   addEventListener('pointermove', aim);
   addEventListener('mousemove', aim);
 
-  // Click anywhere to spawn the black hole
   addEventListener('click', e => {
-    if (blackHole) return; // Only one active at a time
+    if (blackHole) return;
     
     blackHole = {
       x: e.clientX,
       y: e.clientY,
       radius: 4,
       timer: 0,
-      maxTime: 10, // 10 seconds of pulling stars in
+      maxTime: 10,
       state: 'pulling'
     };
 
@@ -199,14 +197,12 @@ window.addEventListener('pageshow', showPage);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
 
-    // --- Black Hole & Supernova Animation Handler ---
     if (blackHole) {
       blackHole.timer += dt;
 
       if (blackHole.state === 'pulling') {
         blackHole.radius = Math.min(50, 4 + (blackHole.timer / blackHole.maxTime) * 46);
 
-        // Continuously spawn oncoming new stars from edges
         if (Math.random() < 0.4) {
           const side = Math.floor(Math.random() * 4);
           let nx, ny;
@@ -217,7 +213,6 @@ window.addEventListener('pageshow', showPage);
           stars.push({ x: nx, y: ny, z: .3 + Math.random() * .7, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6, alpha: 1, swallowed: false });
         }
 
-        // Pull background stars
         stars.forEach(s => {
           const sx = s.x - ox * s.z * .02;
           const sy = s.y - oy * s.z * .02;
@@ -235,7 +230,6 @@ window.addEventListener('pageshow', showPage);
           }
         });
 
-        // Pull the mouse-following star as well
         const rDist = Math.hypot(blackHole.x - rocket.x, blackHole.y - rocket.y);
         if (!rocket.swallowed) {
           const rAngle = Math.atan2(blackHole.y - rocket.y, blackHole.x - rocket.x);
@@ -248,7 +242,6 @@ window.addEventListener('pageshow', showPage);
           }
         }
 
-        // Render Black Hole
         ctx.save();
         const diskG = ctx.createRadialGradient(blackHole.x, blackHole.y, blackHole.radius * 0.4, blackHole.x, blackHole.y, blackHole.radius * 3);
         diskG.addColorStop(0, 'rgba(0,0,0,1)');
@@ -275,7 +268,7 @@ window.addEventListener('pageshow', showPage);
         }
 
       } else if (blackHole.state === 'supernova') {
-        blackHole.supernovaRadius += dt * 800;
+        blackHole.supernovaRadius += dt * 900;
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -290,9 +283,8 @@ window.addEventListener('pageshow', showPage);
         ctx.fill();
         ctx.restore();
 
-        // When blast fills screen, respawn stars and fade mouse star back in smoothly
         if (blackHole.supernovaRadius > Math.hypot(w, h)) {
-          stars = Array.from({ length: 300 }, () => ({
+          stars = Array.from({ length: Math.round((w * h) / 4200) }, () => ({
             x: Math.random() * w, y: Math.random() * h,
             z: .2 + Math.random() * .8, p: Math.random() * 6.28, s: .6 + Math.random() * 1.6,
             alpha: 1, swallowed: false
@@ -304,7 +296,6 @@ window.addEventListener('pageshow', showPage);
       }
     }
 
-    // Render standard background stars
     stars.forEach(s => {
       if (!calm && !blackHole) { s.x -= s.z * .08; if (s.x < -2) s.x = w + 2; }
       const x = s.x - ox * s.z * .02, y = s.y - oy * s.z * .02;
@@ -321,7 +312,7 @@ window.addEventListener('pageshow', showPage);
 
   const drawStar = (power, t) => {
     rx.clearRect(0, 0, w, h);
-    if (rocket.swallowed && (!blackHole || blackHole.state !== 'supernova')) return; // hide if swallowed
+    if (rocket.swallowed && (!blackHole || blackHole.state !== 'supernova')) return;
 
     rx.globalCompositeOperation = 'lighter';
     rx.lineCap = 'round'; rx.lineJoin = 'round';
@@ -345,7 +336,6 @@ window.addEventListener('pageshow', showPage);
     const pulse = 1 + Math.sin(t * .008) * .04 + power * .08;
     rx.scale(1.25 * pulse, 1.25 * pulse);
 
-    // Handle smooth fade in during supernova respawn or normal display
     rx.globalAlpha = rocket.alpha !== undefined ? rocket.alpha : 1;
 
     let g = rx.createRadialGradient(0, 0, 4, 0, 0, 54);
@@ -393,7 +383,6 @@ window.addEventListener('pageshow', showPage);
       k = .09;
     }
     
-    // If rocket isn't being sucked by black hole, follow mouse normally
     if (!rocket.swallowed) {
       rocket.vx += (tx0 - rocket.x) * k;
       rocket.vy += (ty0 - rocket.y) * k;
@@ -401,7 +390,6 @@ window.addEventListener('pageshow', showPage);
       rocket.x += rocket.vx; rocket.y += rocket.vy;
     }
 
-    // Handle fade-in alpha after supernova explosion
     if (blackHole && blackHole.state === 'supernova' && rocket.alpha < 1) {
       rocket.alpha = Math.min(1, rocket.alpha + dt * 1.5);
     }
