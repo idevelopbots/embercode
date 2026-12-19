@@ -5,13 +5,13 @@ const num=h=>parseInt(h.slice(1),16);
 /* ---------- Placeholders (preview only) ---------- */
 const PH_USER_ID='000000000000000000';
 const PH={
-  '{user.avatar}':'https://i.postimg.cc/NG9hfmbX/GSRP-(4).png',
+  '{user.avatar}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
   '{user}':'<@'+PH_USER_ID+'>',
   '{server.members}':'0',
-  '{server.name}':'Deploy Support',
+  '{server.name}':'Jules Support',
   '{server.boosts}':'67',
-  '{server.icon}':'https://i.postimg.cc/NG9hfmbX/GSRP-(4).png',
-  '{server.banner}':'https://i.postimg.cc/bY2Mj8NG/GSRP-(5).png'
+  '{server.icon}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
+  '{server.banner}':'https://i.ibb.co/DDjpdMXQ/21991556-760f-40a3-969c-f1cfe20c3f3c.webp'
 };
 const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 const subPH=v=>typeof v==='string'?v.replace(PH_RE,m=>PH[m])
@@ -149,7 +149,7 @@ function chk(label,val,cb){const l=document.createElement('label');l.className='
 function btn(label,cb,cls='mini'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=cb;return b}
 
 /* ---------- Classic ---------- */
-const C={title:'',description:'',url:'',color:'#8b8b92',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
+const C={title:'',description:'',url:'',color:'#f786d7',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
 function buildClassic(){
   const p=$('#classic');p.innerHTML='';const u=()=>upd();
   p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Supports Discord markdown, <t:UNIX:R> timestamps, mentions, custom emoji and ```lang code blocks. In ```ansi blocks type \\u001b[31m for the escape character.'),tf('Title URL',C.url,v=>{C.url=v;u()}),
@@ -210,7 +210,7 @@ let uidn=0;const uid=p=>p+'_'+(++uidn);
 const nb=()=>({label:'Click me',style:1,url:'',cid:uid('button'),dis:false});
 const ns=()=>({cid:uid('select'),ph:'',min:'1',max:'1',opts:[{label:'Option 1',value:'1',desc:''}]});
 const NEW={
-  container:()=>({t:'container',useColor:true,color:'#8b8b92',spoiler:false,children:[]}),
+  container:()=>({t:'container',useColor:true,color:'#f786d7',spoiler:false,children:[]}),
   text:()=>({t:'text',content:''}),
   section:()=>({t:'section',content:'',acc:'thumb',thumb:'',tdesc:'',btn:nb()}),
   row:()=>({t:'row',kind:'buttons',btns:[nb()],sel:ns()}),
