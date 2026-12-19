@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (BLACK HOLE, SUPERNOVA, & UI WARP / CONSUMPTION)
+// (FAST BLACK HOLE, SAFE NAVIGATION & SUPERNOVA)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -8,7 +8,7 @@ const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#1b082a"/>' +
   '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#b19cd9"/>' +
-  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1 z" fill="#f3e8ff"/></svg>');
+  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#f3e8ff"/></svg>');
 
 function setFavicon(href) {
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Space Background with Black Hole, Supernova & UI Consumption ----------
+// ---------- Space Background with Fast Black Hole, Safe Navigation & Supernova ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -121,10 +121,10 @@ window.addEventListener('pageshow', showPage);
 
   let blackHole = null;
 
-  // Cache interactive UI elements for gravity distortion
+  // Cache only content UI elements, completely skipping <nav> and headers to keep navigation working
   let uiElements = [];
   const cacheUI = () => {
-    uiElements = Array.from(document.querySelectorAll('header, nav, main, section, article, footer, .card, button, a')).map(el => {
+    uiElements = Array.from(document.querySelectorAll('main, section, article, footer, .card')).map(el => {
       const rect = el.getBoundingClientRect();
       return {
         el,
@@ -149,7 +149,7 @@ window.addEventListener('pageshow', showPage);
     cacheUI();
   };
   resize(); addEventListener('resize', resize);
-  setTimeout(cacheUI, 1000); // Re-cache after layout finishes loading
+  setTimeout(cacheUI, 1000);
 
   mouse.x = rocket.x = w * .5;
   mouse.y = rocket.y = h * .75;
@@ -164,7 +164,7 @@ window.addEventListener('pageshow', showPage);
   addEventListener('pointermove', aim);
   addEventListener('mousemove', aim);
 
-  // Click to spawn black hole & trigger UI suction
+  // Click to spawn fast black hole
   addEventListener('click', e => {
     if (blackHole) return;
     cacheUI();
@@ -174,7 +174,7 @@ window.addEventListener('pageshow', showPage);
       y: e.clientY,
       radius: 6,
       timer: 0,
-      maxTime: 14,
+      maxTime: 6, // Faster duration (reduced from 14s to 6s)
       state: 'pulling'
     };
 
@@ -218,9 +218,9 @@ window.addEventListener('pageshow', showPage);
       blackHole.timer += dt;
 
       if (blackHole.state === 'pulling') {
-        blackHole.radius = Math.min(65, 6 + (blackHole.timer / blackHole.maxTime) * 59);
+        blackHole.radius = Math.min(80, 6 + (blackHole.timer / blackHole.maxTime) * 74);
 
-        // Pull background stars
+        // Fast background star suction
         stars.forEach(s => {
           const sx = s.x - ox * s.z * .02;
           const sy = s.y - oy * s.z * .02;
@@ -228,10 +228,10 @@ window.addEventListener('pageshow', showPage);
           
           if (!s.swallowed) {
             const angle = Math.atan2(blackHole.y - sy, blackHole.x - sx);
-            const pullSpeed = Math.max(0.5, (350 - dist) * 0.03);
-            s.x += Math.cos(angle + 0.5) * pullSpeed;
-            s.y += Math.sin(angle + 0.5) * pullSpeed;
-            s.alpha = Math.max(0, dist / 120);
+            const pullSpeed = Math.max(2, (400 - dist) * 0.1);
+            s.x += Math.cos(angle + 0.4) * pullSpeed;
+            s.y += Math.sin(angle + 0.4) * pullSpeed;
+            s.alpha = Math.max(0, dist / 100);
 
             if (dist <= blackHole.radius + 2) {
               s.swallowed = true;
@@ -239,32 +239,32 @@ window.addEventListener('pageshow', showPage);
           }
         });
 
-        // Pull mouse star
+        // Fast mouse star pull
         const rDist = Math.hypot(blackHole.x - rocket.x, blackHole.y - rocket.y);
         if (!rocket.swallowed) {
           const rAngle = Math.atan2(blackHole.y - rocket.y, blackHole.x - rocket.x);
-          rocket.x += Math.cos(rAngle + 0.4) * Math.min(6, (400 - rDist) * 0.05);
-          rocket.y += Math.sin(rAngle + 0.4) * Math.min(6, (400 - rDist) * 0.05);
-          rocket.alpha = Math.max(0, rDist / 140);
+          rocket.x += Math.cos(rAngle + 0.3) * Math.min(15, (400 - rDist) * 0.15);
+          rocket.y += Math.sin(rAngle + 0.3) * Math.min(15, (400 - rDist) * 0.15);
+          rocket.alpha = Math.max(0, rDist / 100);
 
           if (rDist <= blackHole.radius + 2) {
             rocket.swallowed = true;
           }
         }
 
-        // Apply gravitational pull distortion to UI elements
+        // Fast UI suction distortion
         uiElements.forEach(({ el, baseX, baseY }) => {
           const dx = blackHole.x - baseX;
           const dy = blackHole.y - baseY;
           const dist = Math.hypot(dx, dy);
-          if (dist < 500) {
-            const factor = Math.min(1, (500 - dist) / 500);
-            const pullX = (dx / dist) * factor * 120 * (blackHole.timer / 4);
-            const pullY = (dy / dist) * factor * 120 * (blackHole.timer / 4);
-            const scale = Math.max(0.05, 1 - factor * 0.85 * (blackHole.timer / blackHole.maxTime));
-            const rotate = factor * (blackHole.timer * 15);
+          if (dist < 600) {
+            const factor = Math.min(1, (600 - dist) / 600);
+            const pullX = (dx / dist) * factor * 180 * (blackHole.timer / 2);
+            const pullY = (dy / dist) * factor * 180 * (blackHole.timer / 2);
+            const scale = Math.max(0.01, 1 - factor * 0.95 * (blackHole.timer / blackHole.maxTime));
+            const rotate = factor * (blackHole.timer * 35);
             el.style.transform = `translate(${pullX}px, ${pullY}px) scale(${scale}) rotate(${rotate}deg)`;
-            el.style.opacity = Math.max(0, 1 - factor * 1.2);
+            el.style.opacity = Math.max(0, 1 - factor * 1.5);
           }
         });
 
@@ -295,7 +295,7 @@ window.addEventListener('pageshow', showPage);
         }
 
       } else if (blackHole.state === 'supernova') {
-        blackHole.supernovaRadius += dt * 1100;
+        blackHole.supernovaRadius += dt * 1400;
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -310,8 +310,8 @@ window.addEventListener('pageshow', showPage);
         ctx.fill();
         ctx.restore();
 
-        // Restore UI elements when supernova blast wave expands
-        if (blackHole.supernovaRadius > 200) {
+        // Restore UI elements instantly on explosion wave
+        if (blackHole.supernovaRadius > 150) {
           uiElements.forEach(({ el }) => {
             el.style.transform = 'none';
             el.style.opacity = '1';
