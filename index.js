@@ -116,8 +116,9 @@ window.addEventListener('pageshow', showPage);
   let w, h, dpr, stars = [];
 
   const mouse = { x: 0, y: 0 };
-  const rocket = { x: 0, y: 0, vx: 0, vy: 0, spin: 0,  };
-  const trail = [];
+  // The little runner who chases your mouse
+  const pal = { x: 0, y: 0, vx: 0, vy: 0, dir: 1, phase: 0, run: 0, say: null, nextSay: 0 };
+  const SAYINGS = ["Hey, wait for me!"];
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -133,15 +134,13 @@ window.addEventListener('pageshow', showPage);
   };
   resize(); addEventListener('resize', resize);
 
-  mouse.x = rocket.x = w * .5;
-  mouse.y = rocket.y = h * .75;
+  mouse.x = pal.x = w * .5;
+  mouse.y = pal.y = h * .75;
   let moved = false, lastMove = 0;
-  const orbit = { on: false, theta: 0, r: 60, dir: 1 };
 
   const aim = e => {
     moved = true; lastMove = performance.now();
     mouse.x = e.clientX; mouse.y = e.clientY;
-    orbit.on = false;
   };
   addEventListener('pointermove', aim);
   addEventListener('mousemove', aim);
@@ -436,16 +435,6 @@ window.addEventListener('pageshow', showPage);
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
 
-  const starPath = (g, R, r, rot = 0) => {
-    g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = rot - Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
-      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-      i ? g.lineTo(px, py) : g.moveTo(px, py);
-    }
-    g.closePath();
-  };
-
   const drawSky = t => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
     lg.addColorStop(0, '#0a0216'); lg.addColorStop(.55, '#190a2e'); lg.addColorStop(1, '#2c104a');
@@ -469,45 +458,138 @@ window.addEventListener('pageshow', showPage);
     ctx.globalAlpha = 1;
   };
 
-  const drawStar = (power, t) => {
-    rx.clearRect(0, 0, w, h);
+  // ---------- Little runner ----------
+  const roundRect = (g, x, y, ww, hh, r) => {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + ww, y, x + ww, y + hh, r);
+    g.arcTo(x + ww, y + hh, x, y + hh, r);
+    g.arcTo(x, y + hh, x, y, r);
+    g.arcTo(x, y, x + ww, y, r);
+    g.closePath();
+  };
 
-    rx.globalCompositeOperation = 'lighter';
-    rx.lineCap = 'round'; rx.lineJoin = 'round';
+  const say = (text, t) => { pal.say = { text, born: t, life: 2400 }; };
 
-    const n = trail.length;
-    {
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 1; i < n; i++) {
-          const k = i / n, a = trail[i - 1], b = trail[i];
-          rx.strokeStyle = pass
-            ? `rgba(216,180,254,${k * .85})`
-            : `rgba(138,43,226,${k * .28})`;
-          rx.lineWidth = pass ? 1 + k * 4 * (.6 + power * .6) : 3 + k * 16 * (.6 + power * .6);
-          rx.beginPath(); rx.moveTo(a.x, a.y); rx.lineTo(b.x, b.y); rx.stroke();
-        }
-      }
-    }
+  const drawBubble = t => {
+    const b = pal.say;
+    if (!b) return;
+    const age = t - b.born;
+    if (age > b.life) { pal.say = null; return; }
+    const fadeIn = Math.min(1, age / 160), fadeOut = Math.min(1, (b.life - age) / 300);
+    const a = Math.min(fadeIn, fadeOut);
+    const pop = calm ? 1 : 0.7 + 0.3 * Math.min(1, age / 160) + Math.sin(Math.min(1, age / 260) * Math.PI) * .08;
 
     rx.save();
-    rx.translate(rocket.x, rocket.y + Math.sin(t * .004) * 1.5);
-    const pulse = 1 + Math.sin(t * .008) * .04 + power * .08;
-    rx.scale(1.25 * pulse, 1.25 * pulse);
+    rx.font = '700 14px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const tw = rx.measureText(b.text).width, bw = tw + 24, bh = 32;
+    let bx = pal.x - bw / 2;
+    bx = Math.max(8, Math.min(w - bw - 8, bx));
+    const by = pal.y - 62 - bh;
+    const tailX = Math.max(bx + 14, Math.min(bx + bw - 14, pal.x));
 
-    let g = rx.createRadialGradient(0, 0, 4, 0, 0, 54);
-    g.addColorStop(0, 'rgba(168,85,247,.45)'); g.addColorStop(1, 'rgba(75,0,130,0)');
-    rx.fillStyle = g; rx.beginPath(); rx.arc(0, 0, 54, 0, 6.28); rx.fill();
-    rx.globalCompositeOperation = 'source-over';
+    rx.globalAlpha = a;
+    rx.translate(tailX, by + bh);
+    rx.scale(pop, pop);
+    rx.translate(-tailX, -(by + bh));
 
-    rx.rotate(rocket.spin);
-    g = rx.createLinearGradient(-20, -20, 20, 20);
-    g.addColorStop(0, '#f3e8ff'); g.addColorStop(.45, '#a855f7'); g.addColorStop(1, '#6b21a8');
-    rx.fillStyle = g; rx.strokeStyle = '#c084fc'; rx.lineWidth = 4;
-    starPath(rx, 19, 8.6); rx.fill(); rx.stroke();
+    rx.fillStyle = '#fff'; rx.strokeStyle = '#9333ea'; rx.lineWidth = 3; rx.lineJoin = 'round';
+    roundRect(rx, bx, by, bw, bh, 12);
+    rx.fill(); rx.stroke();
+    // tail (covers the bubble border where it joins)
+    rx.beginPath();
+    rx.moveTo(tailX - 7, by + bh - 1.5);
+    rx.lineTo(tailX, by + bh + 9);
+    rx.lineTo(tailX + 7, by + bh - 1.5);
+    rx.closePath();
+    rx.fillStyle = '#fff'; rx.fill();
+    rx.beginPath();
+    rx.moveTo(tailX - 7, by + bh);
+    rx.lineTo(tailX, by + bh + 9);
+    rx.lineTo(tailX + 7, by + bh);
+    rx.stroke();
+    rx.fillStyle = '#fff';
+    rx.fillRect(tailX - 6, by + bh - 3, 12, 3.5);
+
+    rx.fillStyle = '#3b0764';
+    rx.textBaseline = 'middle'; rx.textAlign = 'center';
+    rx.fillText(b.text, bx + bw / 2, by + bh / 2 + 1);
     rx.restore();
   };
 
+  const drawChar = t => {
+    rx.clearRect(0, 0, w, h);
+    const run = pal.run;                       // 0 idle .. 1 full sprint
+    const ph = pal.phase;
+    const bob = calm ? 0 : Math.abs(Math.sin(ph)) * 4 * run + Math.sin(t * .004) * 1.2 * (1 - run);
+    const lean = .22 * run;
+    const sq = 1 + Math.sin(ph * 2) * .05 * run;
+
+    rx.save();
+    rx.translate(pal.x, pal.y);
+
+    // ground shadow
+    rx.fillStyle = 'rgba(10,2,22,.35)';
+    rx.beginPath(); rx.ellipse(0, 20, 15 - bob * .6, 4.5, 0, 0, 6.28); rx.fill();
+
+    rx.scale(pal.dir, 1);
+    rx.translate(0, -bob);
+    rx.rotate(lean);
+    rx.lineCap = 'round'; rx.lineJoin = 'round';
+
+    // back arm + back leg
+    const swing = Math.sin(ph) * (.9 * run + .08);
+    const limb = (x0, y0, ang, len, col, wid) => {
+      rx.strokeStyle = col; rx.lineWidth = wid;
+      rx.beginPath(); rx.moveTo(x0, y0);
+      rx.lineTo(x0 + Math.sin(ang) * len, y0 + Math.cos(ang) * len); rx.stroke();
+    };
+    limb(-3, 9, -swing, 11, '#6b21a8', 5);
+    limb(-1, -2, swing * 1.1, 9, '#7e22ce', 4);
+
+    // body
+    rx.save();
+    rx.scale(1 / sq, sq);
+    const g = rx.createLinearGradient(0, -20, 0, 14);
+    g.addColorStop(0, '#d8b4fe'); g.addColorStop(.55, '#a855f7'); g.addColorStop(1, '#7e22ce');
+    rx.fillStyle = g; rx.strokeStyle = '#4c1d95'; rx.lineWidth = 2.5;
+    rx.beginPath(); rx.ellipse(0, -4, 14, 16, 0, 0, 6.28); rx.fill(); rx.stroke();
+    // belly
+    rx.fillStyle = 'rgba(243,232,255,.55)';
+    rx.beginPath(); rx.ellipse(2, 1, 7.5, 9, 0, 0, 6.28); rx.fill();
+    // antenna with glowing tip
+    rx.strokeStyle = '#4c1d95'; rx.lineWidth = 2;
+    const wob = Math.sin(ph * 2 + 1) * 3 * run - run * 4;
+    rx.beginPath(); rx.moveTo(0, -19); rx.quadraticCurveTo(-2 + wob * .4, -26, wob, -30); rx.stroke();
+    rx.fillStyle = '#f3e8ff';
+    rx.beginPath(); rx.arc(wob, -31, 3.2, 0, 6.28); rx.fill();
+    rx.restore();
+
+    // eyes look at the mouse
+    const toMx = (mouse.x - pal.x) * pal.dir, toMy = mouse.y - pal.y;
+    const la = Math.atan2(toMy, toMx), lk = Math.min(2.2, Math.hypot(toMx, toMy) / 40);
+    const px = Math.cos(la) * lk, py = Math.sin(la) * lk;
+    const blink = (t % 3600) < 120 ? .15 : 1;
+    [[3, -8], [10, -8]].forEach(([ex, ey]) => {
+      rx.fillStyle = '#fff';
+      rx.beginPath(); rx.ellipse(ex, ey, 3.6, 4.4 * blink, 0, 0, 6.28); rx.fill();
+      rx.fillStyle = '#2e1065';
+      rx.beginPath(); rx.arc(ex + px, ey + py * blink, 1.9, 0, 6.28); rx.fill();
+    });
+    // mouth: open while running
+    rx.fillStyle = '#4c1d95';
+    rx.beginPath(); rx.ellipse(8, -1, 2.6, 1.2 + run * 1.8, 0, 0, 6.28); rx.fill();
+
+    // front leg + front arm
+    limb(3, 10, swing, 11, '#7e22ce', 5);
+    limb(1, -1, -swing * 1.1, 10, '#a855f7', 4);
+
+    rx.restore();
+    drawBubble(t);
+  };
+
   let lastTime = performance.now();
+  pal.nextSay = lastTime + 5000;
   const frame = t => {
     const dt = Math.min((t - lastTime) / 1000, 0.1);
     lastTime = t;
@@ -519,44 +601,34 @@ window.addEventListener('pageshow', showPage);
       mouse.y = h * .6 + Math.sin(t * .0008) * Math.min(h * .2, 140);
     }
 
-    const dist = Math.hypot(mouse.x - rocket.x, mouse.y - rocket.y);
-    const idle = performance.now() - lastMove;
+    // Run toward the mouse, stopping a little way short of it
+    const dx = mouse.x - pal.x, dy = mouse.y - pal.y;
+    const dist = Math.hypot(dx, dy);
+    const stopAt = 46, maxSpeed = 330;
+    let want = 0;
+    if (dist > stopAt) want = Math.min(maxSpeed, 70 + (dist - stopAt) * 2.4);
+    const ux = dist ? dx / dist : 0, uy = dist ? dy / dist : 0;
+    const k = 1 - Math.pow(.0009, dt);               // smooth acceleration
+    pal.vx += (ux * want - pal.vx) * k;
+    pal.vy += (uy * want - pal.vy) * k;
+    pal.x += pal.vx * dt; pal.y += pal.vy * dt;
 
-    if (moved && !orbit.on && idle > 250 && dist < 110) {
-      orbit.on = true;
-      orbit.theta = Math.atan2(rocket.y - mouse.y, rocket.x - mouse.x);
-      orbit.r = Math.max(dist, 30);
-      const cross = (rocket.x - mouse.x) * rocket.vy - (rocket.y - mouse.y) * rocket.vx;
-      orbit.dir = cross >= 0 ? 1 : -1;
+    const speed = Math.hypot(pal.vx, pal.vy);
+    pal.run += (Math.min(1, speed / 220) - pal.run) * (1 - Math.pow(.001, dt));
+    pal.phase += dt * (6 + speed * .045);
+    if (Math.abs(dx) > 6) pal.dir = dx > 0 ? 1 : -1;
+
+    // Occasionally call out when you leave them behind
+    if (t > pal.nextSay) {
+      if (dist > 170 && !pal.say) {
+        say(SAYINGS[Math.floor(Math.random() * SAYINGS.length)], t);
+        pal.nextSay = t + 8000 + Math.random() * 9000;
+      } else {
+        pal.nextSay = t + 1500;                      // not far enough yet, check again soon
+      }
     }
 
-    let tx0 = mouse.x, ty0 = mouse.y, k = .02;
-    if (orbit.on) {
-      orbit.r += (62 - orbit.r) * .05;
-      orbit.theta += orbit.dir * .05;
-      tx0 = mouse.x + Math.cos(orbit.theta) * orbit.r;
-      ty0 = mouse.y + Math.sin(orbit.theta) * orbit.r;
-      k = .09;
-    }
-    
-    {
-      rocket.vx += (tx0 - rocket.x) * k;
-      rocket.vy += (ty0 - rocket.y) * k;
-      rocket.vx *= orbit.on ? .82 : .9; rocket.vy *= orbit.on ? .82 : .9;
-      rocket.x += rocket.vx; rocket.y += rocket.vy;
-    }
-
-    const speed = Math.hypot(rocket.vx, rocket.vy);
-    const thrust = Math.hypot(tx0 - rocket.x, ty0 - rocket.y) * k;
-    const f = Math.max(.14, Math.min(.16 + thrust / 2.4 + speed / 20, 1));
-
-    rocket.spin += .02 + speed * .012;
-
-    trail.push({ x: rocket.x, y: rocket.y });
-    const maxTrail = 18 + Math.min(speed * 3, 34) | 0;
-    while (trail.length > maxTrail) trail.shift();
-
-    drawStar(f, t);
+    drawChar(t);
     drawFx(dt); // impact rings, speed lines and sparks from quote hits
     requestAnimationFrame(frame);
   };
