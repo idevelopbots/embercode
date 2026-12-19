@@ -1,6 +1,6 @@
 // ==========================================
 // COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
-// (FAST BLACK HOLE, SAFE NAVIGATION & SUPERNOVA)
+// (FAST BLACK HOLE, SAFE NAVIGATION, SUPERNOVA + QUOTE HITS)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
@@ -101,7 +101,7 @@ else initNav();
 
 window.addEventListener('pageshow', showPage);
 
-// ---------- Space Background with Fast Black Hole, Safe Navigation & Supernova ----------
+// ---------- Space Background with Fast Black Hole, Safe Navigation, Supernova & Quote Hits ----------
 (() => {
   const c = document.getElementById('bg');
   if (!c) return;
@@ -163,6 +163,228 @@ window.addEventListener('pageshow', showPage);
   };
   addEventListener('pointermove', aim);
   addEventListener('mousemove', aim);
+
+  // ==========================================
+  // QUOTE HITS (fighting-game style impact text)
+  // Add or remove lines in QUOTES freely.
+  // ==========================================
+  const QUOTES = [
+    "Never let someone else's opinion determine your value.",
+    "You are worth more than you sometimes give yourself credit for.",
+    "Know your worth, even when nobody acknowledges it.",
+    "You don't need everyone's approval to believe in yourself.",
+    "Be proud of who you are becoming.",
+    "Never shrink yourself to make someone else comfortable.",
+    "You are enough without having to prove anything.",
+    "Be your own biggest supporter.",
+    "Don't confuse rejection with a lack of worth.",
+    "You don't have to be perfect to be valuable.",
+    "Remember who you are, especially when others forget.",
+    "Believe in yourself before anyone else does.",
+    "Walk into every room knowing you belong there.",
+    "You are capable of more than you realize.",
+    "Stop waiting for permission to become great.",
+    "Your potential is bigger than your fears.",
+    "The only approval you truly need is your own.",
+    "Trust yourself to figure things out.",
+    "Believe that you can, and take the first step.",
+    "Confidence is built through keeping promises to yourself.",
+    "Don't let fear decide your future.",
+    "Become someone you genuinely admire.",
+    "Discipline will take you places motivation cannot.",
+    "Your future is built by what you do today.",
+    "Work quietly and let your progress speak.",
+    "Small improvements create extraordinary results.",
+    "Consistency beats occasional perfection.",
+    "Show up even when you don't feel motivated.",
+    "Your habits determine your direction.",
+    "Don't wish for it. Work toward it.",
+    "Progress happens when excuses stop.",
+    "Don't stop because progress feels slow.",
+    "You are stronger than the challenges you face.",
+    "Keep moving forward, even when the road gets difficult.",
+    "You can overcome things you once thought impossible.",
+    "Never let one difficult chapter define your entire life.",
+    "Be proud of how far you've come.",
+    "Your setbacks don't cancel your potential.",
+    "You are allowed to start over.",
+    "Your story is still being written.",
+    "Your greatest achievements may still be ahead.",
+    "Become better than the person you were yesterday.",
+    "Growth begins outside your comfort zone.",
+    "Your only competition should be your past self.",
+    "Improvement is more important than perfection.",
+    "Invest in yourself.",
+    "Choose growth over temporary comfort.",
+    "Make your future self proud.",
+    "Choose gratitude over constant comparison.",
+    "Find happiness in the little things.",
+    "Don't let one bad day become a bad life.",
+    "Your peace is worth protecting.",
+    "Celebrate the progress nobody else notices.",
+    "Your progress doesn't require an audience.",
+    "Let your actions speak louder than opinions.",
+    "You don't owe everyone an explanation.",
+    "Stay focused on your own path.",
+    "Keep believing in yourself when others don't.",
+    "Dream big, but work even harder.",
+    "Create opportunities instead of waiting for them.",
+    "Make your goals bigger than your excuses.",
+    "Don't be afraid to aim higher.",
+    "Your future is worth working for.",
+    "Turn your ideas into actions.",
+    "Your timeline doesn't have to match anyone else's.",
+    "Everything meaningful takes time."
+  ];
+
+  let deck = [];
+  const nextQuote = () => {
+    if (!deck.length) {
+      deck = QUOTES.slice();
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    }
+    return deck.pop();
+  };
+
+  const st = document.createElement('style');
+  st.textContent = `
+    .qhit{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;width:max-content;
+      max-width:min(86vw,560px);text-align:center;
+      font:italic 900 clamp(22px,4.6vw,40px)/1.06 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;
+      letter-spacing:.01em;text-transform:uppercase;transform-origin:center;will-change:transform,opacity;
+      animation:qslam 2.4s cubic-bezier(.2,.8,.2,1) forwards}
+    .qhit .qt{position:relative;display:inline-block;isolation:isolate;
+      background:linear-gradient(180deg,#fff 0%,#f3e8ff 38%,#c084fc 72%,#7e22ce 100%);
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+      filter:drop-shadow(0 0 14px rgba(168,85,247,.85))}
+    .qhit .qt::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;
+      -webkit-text-fill-color:#2e0a4f;color:#2e0a4f;-webkit-text-stroke:8px #2e0a4f;
+      text-shadow:3px 4px 0 #12021f}
+    @keyframes qslam{
+      0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot)) scale(3.4) skewX(-16deg);filter:blur(10px)}
+      13%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(.9) skewX(-8deg);filter:blur(0)}
+      17%{transform:translate(calc(-50% + 7px),calc(-50% - 4px)) rotate(var(--rot)) scale(1.07) skewX(-8deg)}
+      21%{transform:translate(calc(-50% - 6px),calc(-50% + 3px)) rotate(var(--rot)) scale(1.03) skewX(-8deg)}
+      26%{transform:translate(calc(-50% + 3px),-50%) rotate(var(--rot)) scale(1.02) skewX(-8deg)}
+      32%{transform:translate(-50%,-50%) rotate(var(--rot)) scale(1) skewX(-8deg)}
+      78%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(1.03) skewX(-8deg)}
+      100%{opacity:0;transform:translate(-50%,-66%) rotate(var(--rot)) scale(1.1) skewX(-8deg)}
+    }
+    .qhit.calm{animation:qfade 1.8s ease forwards}
+    @keyframes qfade{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot))}15%,80%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot))}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot))}}
+    .qflash{position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;
+      background:radial-gradient(circle at var(--fx) var(--fy),rgba(255,255,255,.55),rgba(168,85,247,.28) 30%,rgba(75,0,130,0) 65%)}
+    .qflash.go{animation:qflash .24s ease-out}
+    @keyframes qflash{0%{opacity:1}100%{opacity:0}}
+    #bg.qshake{animation:qshake .28s linear}
+    @keyframes qshake{
+      0%{transform:translate(0,0)}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}
+      45%{transform:translate(-6px,-4px)}60%{transform:translate(5px,4px)}80%{transform:translate(-2px,2px)}100%{transform:translate(0,0)}
+    }
+  `;
+  document.head.appendChild(st);
+
+  const flash = document.createElement('div');
+  flash.className = 'qflash';
+  document.body.appendChild(flash);
+
+  // Impact particles drawn on the rocket canvas
+  const fx = { rings: [], sparks: [], lines: [] };
+
+  const impact = (x, y) => {
+    fx.rings.push({ x, y, r: 8, life: 0 });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + (Math.random() - .5) * .25;
+      fx.lines.push({ x, y, a, r0: 26 + Math.random() * 30, len: 90 + Math.random() * 190, life: 0 });
+    }
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 250 + Math.random() * 650;
+      fx.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: .35 + Math.random() * .45 });
+    }
+  };
+
+  const drawFx = dt => {
+    if (!fx.rings.length && !fx.lines.length && !fx.sparks.length) return;
+    rx.save();
+    rx.globalCompositeOperation = 'lighter';
+    rx.lineCap = 'round';
+    rx.globalAlpha = 1;
+
+    fx.rings = fx.rings.filter(o => (o.life += dt) < .45);
+    fx.rings.forEach(o => {
+      o.r += dt * 950;
+      const a = 1 - o.life / .45;
+      rx.strokeStyle = `rgba(216,180,254,${a})`;
+      rx.lineWidth = 1 + 7 * a;
+      rx.beginPath(); rx.arc(o.x, o.y, o.r, 0, Math.PI * 2); rx.stroke();
+    });
+
+    fx.lines = fx.lines.filter(o => (o.life += dt) < .28);
+    fx.lines.forEach(o => {
+      const p = o.life / .28;
+      const s = o.r0 + p * 150, e = o.r0 + o.len * (.35 + p * .65);
+      rx.strokeStyle = `rgba(243,232,255,${1 - p})`;
+      rx.lineWidth = .6 + 2.6 * (1 - p);
+      rx.beginPath();
+      rx.moveTo(o.x + Math.cos(o.a) * s, o.y + Math.sin(o.a) * s);
+      rx.lineTo(o.x + Math.cos(o.a) * e, o.y + Math.sin(o.a) * e);
+      rx.stroke();
+    });
+
+    const drag = Math.pow(.015, dt);
+    fx.sparks = fx.sparks.filter(o => (o.life += dt) < o.max);
+    fx.sparks.forEach(o => {
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      o.vx *= drag; o.vy *= drag;
+      const a = 1 - o.life / o.max;
+      rx.strokeStyle = `rgba(233,213,255,${a})`;
+      rx.lineWidth = 1 + 2 * a;
+      rx.beginPath(); rx.moveTo(o.x - o.vx * .03, o.y - o.vy * .03); rx.lineTo(o.x, o.y); rx.stroke();
+    });
+    rx.restore();
+  };
+
+  const showQuote = (x, y) => {
+    // keep at most 3 on screen
+    const live = document.querySelectorAll('.qhit');
+    if (live.length >= 3) live[0].remove();
+
+    const el = document.createElement('div');
+    el.className = 'qhit' + (calm ? ' calm' : '');
+    el.style.setProperty('--rot', ((Math.random() * 10) - 5).toFixed(1) + 'deg');
+    const text = nextQuote();
+    const span = document.createElement('span');
+    span.className = 'qt';
+    span.textContent = text;
+    span.dataset.t = text;
+    el.appendChild(span);
+    document.body.appendChild(el);
+
+    // Place at the click, clamped so the whole quote stays on screen
+    const pad = 14, hw = el.offsetWidth / 2 + pad, hh = el.offsetHeight / 2 + pad;
+    el.style.left = Math.max(hw, Math.min(w - hw, x)) + 'px';
+    el.style.top = Math.max(hh, Math.min(h - hh, y)) + 'px';
+
+    el.addEventListener('animationend', () => el.remove());
+    setTimeout(() => el.remove(), 3000);
+
+    if (calm) return;
+    impact(x, y);
+
+    flash.style.setProperty('--fx', x + 'px');
+    flash.style.setProperty('--fy', y + 'px');
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+
+    c.classList.remove('qshake'); void c.offsetWidth; c.classList.add('qshake');
+  };
+
+  addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('a, button, input, textarea, select, summary, label')) return;
+    showQuote(e.clientX, e.clientY);
+  });
 
   // Click to spawn fast black hole
   addEventListener('click', e => {
@@ -444,6 +666,7 @@ window.addEventListener('pageshow', showPage);
     }
 
     drawStar(f, t);
+    drawFx(dt); // impact rings, speed lines and sparks from quote hits
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
