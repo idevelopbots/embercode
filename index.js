@@ -4,7 +4,7 @@
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
-const LOGO = 'https://i.ibb.co/wZFnytrx/COASTLINE.png';
+const LOGO = 'https://i.ibb.co/hJ0X1Wdk/adba13da4c83f18217dad6e467a396e5.jpg';
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#1b082a"/>' +
   '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#b19cd9"/>' +
