@@ -7,14 +7,13 @@
   let w, h, mx = -999, my = -999, x = -999, y = -999, queued = false;
   function draw() {
     queued = false;
-    x += (mx - x) * .2; y += (my - y) * .2;
+    x = mx; y = my; // Instant movement with zero lag
     g.clearRect(0, 0, w, h);
     for (let i = GAP / 2; i < w; i += GAP) for (let j = GAP / 2; j < h; j += GAP) {
       const near = Math.max(0, 1 - Math.hypot(i - x, j - y) / REACH);
       g.fillStyle = `rgba(255,255,255,${.3 - .2 * j / h + .65 * near})`;
       g.beginPath(); g.arc(i, j, 1 + 3.8 * near * near, 0, 7); g.fill();
     }
-    if (Math.hypot(mx - x, my - y) > .5) queue();
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
   function size() {
