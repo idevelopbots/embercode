@@ -5,13 +5,13 @@ const num=h=>parseInt(h.slice(1),16);
 /* ---------- Placeholders (preview only) ---------- */
 const PH_USER_ID='000000000000000000';
 const PH={
-  '{user.avatar}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
+  '{user.avatar}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
   '{user}':'<@'+PH_USER_ID+'>',
   '{server.members}':'0',
-  '{server.name}':'Jules Support',
+  '{server.name}':'Hollow Support',
   '{server.boosts}':'67',
-  '{server.icon}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
-  '{server.banner}':'https://i.ibb.co/DDjpdMXQ/21991556-760f-40a3-969c-f1cfe20c3f3c.webp'
+  '{server.icon}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
+  '{server.banner}':'https://i.postimg.cc/7LqBVgpg/7d6f9f514f8b293ef3c772ff034bbd72.jpg'
 };
 const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 const subPH=v=>typeof v==='string'?v.replace(PH_RE,m=>PH[m])
@@ -149,7 +149,7 @@ function chk(label,val,cb){const l=document.createElement('label');l.className='
 function btn(label,cb,cls='mini'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=cb;return b}
 
 /* ---------- Classic ---------- */
-const C={title:'',description:'',url:'',color:'#f786d7',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
+const C={title:'',description:'',url:'',color:'#ffffff',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
 function buildClassic(){
   const p=$('#classic');p.innerHTML='';const u=()=>upd();
   p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Supports Discord markdown, <t:UNIX:R> timestamps, mentions, custom emoji and ```lang code blocks. In ```ansi blocks type \\u001b[31m for the escape character.'),tf('Title URL',C.url,v=>{C.url=v;u()}),
@@ -210,7 +210,7 @@ let uidn=0;const uid=p=>p+'_'+(++uidn);
 const nb=()=>({label:'Click me',style:1,url:'',cid:uid('button'),dis:false});
 const ns=()=>({cid:uid('select'),ph:'',min:'1',max:'1',opts:[{label:'Option 1',value:'1',desc:''}]});
 const NEW={
-  container:()=>({t:'container',useColor:true,color:'#f786d7',spoiler:false,children:[]}),
+  container:()=>({t:'container',useColor:true,color:'#ffffff',spoiler:false,children:[]}),
   text:()=>({t:'text',content:''}),
   section:()=>({t:'section',content:'',acc:'thumb',thumb:'',tdesc:'',btn:nb()}),
   row:()=>({t:'row',kind:'buttons',btns:[nb()],sel:ns()}),
@@ -220,7 +220,7 @@ const NEW={
 };
 const NAMES={container:'Container',section:'Section',row:'Action Row',separator:'Separator',text:'Text Display',gallery:'Media Gallery',label:'Label'};
 const V={mode:'msg',title:'My modal',cid:'my_modal',M:[],D:[]};
-V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Jules!\nWrite your message here.'}]}];V.D=[NEW.label()];
+V.M=[{...NEW.container(),children:[{t:'text',content:'## Hello from Hollow!\nWrite your message here.'}]}];V.D=[NEW.label()];
 const cur=()=>V.mode==='msg'?V.M:V.D;
 const BS=[[1,'Primary'],[2,'Secondary'],[3,'Success'],[4,'Danger'],[5,'Link (external URL)']];
 function sl(label,opts,val,cb){const w=document.createElement('div');w.className='f';w.innerHTML=`<span>${label}</span><select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=w.lastChild;s.value=val;s.onchange=()=>cb(s.value);return w}
@@ -237,47 +237,8 @@ function editSel(s,rb,u){
     c.append(tf('Label',o.label,v=>{o.label=v;u()}),tf('Value',o.value,v=>{o.value=v;u()}),tf('Description',o.desc,v=>{o.desc=v;u()}));d.append(c)});
   d.append(btn('Add option',()=>{if(s.opts.length>=25)return toast('Max 25 options');s.opts.push({label:'',value:'',desc:''});rb()}));return d;
 }
-function addBar(p,kinds,arr,rb){
-  const d=document.createElement('div');d.className='adds';
-  kinds.forEach(k=>d.append(btn('+ '+NAMES[k],()=>{if(arr.length>=40)return toast('Too many components');arr.push(NEW[k]());rb()})));p.append(d);
-}
-/* ---------- Drag and drop ---------- */
-let DRAG=null;
-const ok=(b,arr)=>!(b.t==='container'&&arr!==cur());
-function clearMarks(){document.querySelectorAll('.drop-before,.drop-after,.dz.over').forEach(x=>x.classList.remove('drop-before','drop-after','over'))}
-function endDrag(){DRAG=null;document.body.classList.remove('dragging');clearMarks();document.querySelectorAll('.card.dragging').forEach(x=>x.classList.remove('dragging'))}
-function place(arr,pos,rb){
-  const s=DRAG;if(!s)return;const k=s.arr.indexOf(s.b);if(k<0)return endDrag();
-  s.arr.splice(k,1);if(s.arr===arr&&k<pos)pos--;arr.splice(pos,0,s.b);endDrag();rb();
-}
-function dnd(c,b,arr,grip,rb){
-  grip.onmousedown=()=>{c.draggable=true};
-  c.ondragstart=e=>{
-    if(!c.draggable)return;e.stopPropagation();DRAG={b,arr};
-    e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','component');
-    setTimeout(()=>{c.classList.add('dragging');document.body.classList.add('dragging')});
-  };
-  c.ondragend=()=>{c.draggable=false;endDrag()};
-  c.ondragover=e=>{
-    if(!DRAG||DRAG.b===b||!ok(DRAG.b,arr))return;
-    e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';
-    const r=c.getBoundingClientRect();clearMarks();c.classList.add(e.clientY>r.top+r.height/2?'drop-after':'drop-before');
-  };
-  c.ondrop=e=>{
-    if(!DRAG||DRAG.b===b||!ok(DRAG.b,arr))return;
-    e.preventDefault();e.stopPropagation();
-    const r=c.getBoundingClientRect(),j=arr.indexOf(b);place(arr,e.clientY>r.top+r.height/2?j+1:j,rb);
-  };
-}
-function zone(arr,rb){
-  const z=document.createElement('div');z.className='dz';z.textContent='Drop here';
-  z.ondragover=e=>{if(!DRAG||!ok(DRAG.b,arr))return;e.preventDefault();e.stopPropagation();clearMarks();z.classList.add('over')};
-  z.ondragleave=()=>z.classList.remove('over');
-  z.ondrop=e=>{if(!DRAG||!ok(DRAG.b,arr))return;e.preventDefault();e.stopPropagation();place(arr,arr.length,rb)};
-  return z;
-}
-document.addEventListener('mouseup',()=>document.querySelectorAll('.card[draggable=true]').forEach(x=>{if(!DRAG)x.draggable=false}));
-
+// addBar, dnd and zone (drag and drop) are defined with the builder upgrades at the end.
+let addBar,dnd,zone;
 const CHILD=['section','row','separator','text','gallery'];
 function card(b,arr,i,rb,u){
   const c=document.createElement('div');c.className='card';
@@ -386,4 +347,101 @@ $('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
   toast('JSON copied');
 };
-buildClassic();buildV2();upd();
+
+/* ---------- Builder upgrades: drag and drop, Copy, autosave ---------- */
+(() => {
+  if (window.hollowPlus) return;
+  window.hollowPlus = 1;
+  const KEY = 'hollow-embed-draft';
+  let drag = null, target = null;
+  const clear = () => document.querySelectorAll('.drop-before,.drop-after,.drop-in,.dz.over')
+    .forEach(e => e.classList.remove('drop-before', 'drop-after', 'drop-in', 'over'));
+
+  function find(e) {
+    for (let el = document.elementFromPoint(e.clientX, e.clientY); el; el = el.parentElement) {
+      const type = drag.kind || drag.b.t;
+      if (el._z) return type === 'container' && el._z !== cur() ? null : { el, arr: el._z, i: el._z.length, cls: 'over' };
+      if (!el._d) continue;
+      const { b, arr } = el._d, r = el.getBoundingClientRect();
+      if (b === drag.b) return null;
+      if (b.t === 'container' && type !== 'container' && e.clientY > r.top + 40 && e.clientY < r.bottom - 16)
+        return { el, arr: b.children, i: b.children.length, cls: 'drop-in' };
+      if (type === 'container' && arr !== cur()) continue;
+      const after = e.clientY > r.top + r.height / 2;
+      return { el, arr, i: arr.indexOf(b) + (after ? 1 : 0), cls: after ? 'drop-after' : 'drop-before' };
+    }
+    return null;
+  }
+  function start(e, item) {
+    if (e.button) return;
+    drag = { ...item, x: e.clientX, y: e.clientY, moved: false };
+  }
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.moved = true; document.body.classList.add('dragging');
+    clear(); target = find(e);
+    if (target) target.el.classList.add(target.cls);
+    if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+  });
+  function end(e) {
+    if (!drag) return;
+    if (drag.moved && target && e.type === 'pointerup') {
+      let { arr, i } = target;
+      const item = drag.kind ? NEW[drag.kind]() : drag.b;
+      if (!drag.kind) {
+        const k = drag.arr.indexOf(item);
+        drag.arr.splice(k, 1);
+        if (drag.arr === arr && k < i) i--;
+      }
+      arr.splice(i, 0, item); buildV2(); upd();
+    }
+    drag = target = null; clear(); document.body.classList.remove('dragging');
+  }
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+
+  dnd = (c, b, arr, grip) => { c._d = { b, arr }; grip.onpointerdown = e => { e.preventDefault(); start(e, { b, arr }); }; };
+  zone = arr => { const z = document.createElement('div'); z.className = 'dz'; z.textContent = 'Drop here'; z._z = arr; return z; };
+  addBar = (p, kinds, arr, rb) => {
+    const d = document.createElement('div'); d.className = 'adds';
+    kinds.forEach(k => {
+      const a = btn('+ ' + NAMES[k], () => { arr.push(NEW[k]()); rb(); });
+      a.onpointerdown = e => start(e, { kind: k });
+      d.append(a);
+    });
+    p.append(d);
+  };
+
+  const fresh = o => {
+    if (o && typeof o === 'object') {
+      if (o.cid) o.cid = uid(o.cid.split('_')[0]);
+      Object.values(o).forEach(fresh);
+    }
+    return o;
+  };
+  const oldCard = card;
+  card = (b, arr, i, rb, u) => {
+    const c = oldCard(b, arr, i, rb, u);
+    c.querySelector('header > div').prepend(btn('Copy', () => { arr.splice(i + 1, 0, fresh(structuredClone(b))); rb(); }));
+    return c;
+  };
+
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s) { Object.assign(C, s.C); Object.assign(V, s.V); uidn = s.n; }
+  } catch (e) {}
+  const oldUpd = upd;
+  let off = false;
+  upd = () => { oldUpd(); if (!off) try { localStorage.setItem(KEY, JSON.stringify({ C, V, n: uidn })); } catch (e) {} };
+
+  const reset = btn('Reset draft', () => {
+    if (reset.textContent === 'Reset draft') { reset.textContent = 'Click again to reset'; setTimeout(() => reset.textContent = 'Reset draft', 3000); return; }
+    off = true; localStorage.removeItem(KEY); location.reload();
+  });
+  $('#classic').before(reset);
+
+  const st = document.createElement('style');
+  st.textContent = '.grip,.adds button{touch-action:none;cursor:grab}body.dragging{user-select:none;cursor:grabbing}.drop-in{outline:2px dashed #fff}';
+  document.head.append(st);
+  buildClassic(); buildV2(); upd();
+})();
