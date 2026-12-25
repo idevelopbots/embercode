@@ -11,6 +11,7 @@ const PH={
   '{server.name}':'Hollow Support',
   '{server.boosts}':'67',
   '{server.icon}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
+  '{user.avatar}':'https://i.ibb.co/1JbBjg6N/086775544b46d63fd21e4db47baefbf4.webp',
   '{server.banner}':'https://i.postimg.cc/7LqBVgpg/7d6f9f514f8b293ef3c772ff034bbd72.jpg'
 };
 const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
