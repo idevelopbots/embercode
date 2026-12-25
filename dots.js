@@ -4,9 +4,12 @@
   const bg = document.getElementById('bg');
   bg ? bg.after(c) : document.body.prepend(c);
 
-  let w, h, mx = -999, my = -999, px = -999, py = -999;
+  let w, h, mx = -999, my = -999;
   let particles = [], shockwaves = [];
   const PARTICLE_COUNT = Math.min(window.innerWidth > 768 ? 600 : 250, 600);
+
+  let state = 'chaos'; // 'chaos' or 'recollect'
+  let stateTimer = performance.now();
 
   class Particle {
     constructor() {
@@ -20,52 +23,59 @@
       this.baseSize = Math.random() * 2 + 1;
       this.size = this.baseSize;
       this.color = Math.random() > 0.4 ? (Math.random() > 0.5 ? '#00f3ff' : '#ff007f') : '#ffffff';
-      this.life = Math.random() * 200 + 100;
     }
-    update() {
-      // Orbit / pull toward mouse
-      const dx = mx - this.x;
-      const dy = my - this.y;
-      const dist = Math.hypot(dx, dy);
+    update(centerX, centerY) {
+      if (state === 'recollect') {
+        // Pull tightly into a center vortex point
+        const dx = centerX - this.x;
+        const dy = centerY - this.y;
+        const dist = Math.hypot(dx, dy);
+        
+        // Orbital force + pull to center
+        const angle = Math.atan2(dy, dx) + 1.57; // 90 deg offset for tight orbit
+        this.vx = Math.cos(angle) * 6 + (dx / dist) * 4;
+        this.vy = Math.sin(angle) * 6 + (dy / dist) * 4;
+      } else {
+        // Chaos / Mouse interaction state
+        const dx = mx - this.x;
+        const dy = my - this.y;
+        const dist = Math.hypot(dx, dy);
 
-      if (dist < 300 && dist > 10) {
-        // Vortex force (perpendicular + attraction)
-        const force = (1 - dist / 300) * 4;
-        const angle = Math.atan2(dy, dx) + 1.2; // 1.2 radians offset for orbital spin
-        this.vx += Math.cos(angle) * force * 0.4 + (dx / dist) * force * 0.2;
-        this.vy += Math.sin(angle) * force * 0.4 + (dy / dist) * force * 0.2;
-      }
-
-      // Check shockwaves
-      for (let sw of shockwaves) {
-        const sDist = Math.hypot(this.x - sw.x, this.y - sw.y);
-        if (Math.abs(sDist - sw.radius) < 20) {
-          const pushAngle = Math.atan2(this.y - sw.y, this.x - sw.x);
-          this.vx += Math.cos(pushAngle) * 8;
-          this.vy += Math.sin(pushAngle) * 8;
+        if (dist < 300 && dist > 10) {
+          const force = (1 - dist / 300) * 4;
+          const angle = Math.atan2(dy, dx) + 1.2;
+          this.vx += Math.cos(angle) * force * 0.4 + (dx / dist) * force * 0.2;
+          this.vy += Math.sin(angle) * force * 0.4 + (dy / dist) * force * 0.2;
         }
-      }
 
-      // Friction & speed limit
-      this.vx *= 0.94;
-      this.vy *= 0.94;
+        // Check shockwaves
+        for (let sw of shockwaves) {
+          const sDist = Math.hypot(this.x - sw.x, this.y - sw.y);
+          if (Math.abs(sDist - sw.radius) < 20) {
+            const pushAngle = Math.atan2(this.y - sw.y, this.x - sw.x);
+            this.vx += Math.cos(pushAngle) * 8;
+            this.vy += Math.sin(pushAngle) * 8;
+          }
+        }
+        this.vx *= 0.94;
+        this.vy *= 0.94;
+      }
       
       this.x += this.vx;
       this.y += this.vy;
 
-      // Wrap edges
-      if (this.x < -50 || this.x > w + 50 || this.y < -50 || this.y > h + 50) {
+      if (state === 'chaos' && (this.x < -50 || this.x > w + 50 || this.y < -50 || this.y > h + 50)) {
         this.reset();
       }
     }
     draw() {
       g.fillStyle = this.color;
-      g.shadowBlur = 10;
+      g.shadowBlur = 8;
       g.shadowColor = this.color;
       g.beginPath();
       g.arc(this.x, this.y, this.size, 0, Math.PI * 2);
       g.fill();
-      g.shadowBlur = 0; // reset for performance
+      g.shadowBlur = 0;
     }
   }
 
@@ -82,7 +92,16 @@
   }
 
   const move = e => { mx = e.clientX; my = e.clientY; };
+  
+  // UI Safety Check: Verifies if the click happens over interactive elements
+  const isOverUI = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return false;
+    return el.closest('a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="tab"]');
+  };
+
   const click = e => {
+    if (isOverUI(e.clientX, e.clientY)) return; // Don't trigger if clicking UI
     shockwaves.push({ x: e.clientX, y: e.clientY, radius: 10, maxRadius: Math.max(w, h) * 0.6, alpha: 1 });
   };
 
@@ -92,10 +111,18 @@
   addEventListener('resize', size);
   size();
 
-  function loop() {
-    // Semi-transparent clear for motion blur trails
+  function loop(timestamp) {
+    // Switch state every 10 seconds (10000ms)
+    if (timestamp - stateTimer > 10000) {
+      state = state === 'chaos' ? 'recollect' : 'chaos';
+      stateTimer = timestamp;
+    }
+
     g.fillStyle = 'rgba(5, 5, 8, 0.25)';
     g.fillRect(0, 0, w, h);
+
+    const centerX = w / 2;
+    const centerY = h / 2;
 
     // Update and draw shockwaves
     for (let i = shockwaves.length - 1; i >= 0; i--) {
@@ -120,7 +147,7 @@
 
     // Update & draw particles
     particles.forEach(p => {
-      p.update();
+      p.update(centerX, centerY);
       p.draw();
     });
 
