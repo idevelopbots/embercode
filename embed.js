@@ -5,13 +5,13 @@ const num=h=>parseInt(h.slice(1),16);
 /* ---------- Placeholders (preview only) ---------- */
 const PH_USER_ID='000000000000000000';
 const PH={
-  '{user.avatar}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
+  '{user.avatar}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
   '{user}':'<@'+PH_USER_ID+'>',
   '{server.members}':'0',
   '{server.name}':'Hollow Support',
   '{server.boosts}':'67',
-  '{server.icon}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
-  '{server.banner}':'https://i.postimg.cc/7LqBVgpg/7d6f9f514f8b293ef3c772ff034bbd72.jpg'
+  '{server.icon}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
+  '{server.banner}':'https://i.ibb.co/DDjpdMXQ/21991556-760f-40a3-969c-f1cfe20c3f3c.webp'
 };
 const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 const subPH=v=>typeof v==='string'?v.replace(PH_RE,m=>PH[m])
@@ -149,11 +149,11 @@ function chk(label,val,cb){const l=document.createElement('label');l.className='
 function btn(label,cb,cls='mini'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=cb;return b}
 
 /* ---------- Classic ---------- */
-const C={title:'',description:'',url:'',color:'#ffffff',an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
+const C={title:'',description:'',url:'',color:'#ffffff',cu:false,an:'',ai:'',ft:'',fi:'',th:'',img:'',ts:false,fields:[],btns:[]};
 function buildClassic(){
   const p=$('#classic');p.innerHTML='';const u=()=>upd();
   p.append(tf('Title',C.title,v=>{C.title=v;u()}),tf('Description',C.description,v=>{C.description=v;u()},1),hint('Supports Discord markdown, <t:UNIX:R> timestamps, mentions, custom emoji and ```lang code blocks. In ```ansi blocks type \\u001b[31m for the escape character.'),tf('Title URL',C.url,v=>{C.url=v;u()}),
-    clr(C.color,v=>{C.color=v;u()}),tf('Author name',C.an,v=>{C.an=v;u()}),imf('Author icon',C.ai,v=>{C.ai=v;u()}),
+    chk('Accent color',C.cu,v=>{C.cu=v;u()}),clr(C.color,v=>{C.color=v;C.cu=true;$('#classic .chk input').checked=true;u()}),tf('Author name',C.an,v=>{C.an=v;u()}),imf('Author icon',C.ai,v=>{C.ai=v;u()}),
     imf('Thumbnail',C.th,v=>{C.th=v;u()}),imf('Image',C.img,v=>{C.img=v;u()}),tf('Footer text',C.ft,v=>{C.ft=v;u()}),imf('Footer icon',C.fi,v=>{C.fi=v;u()}),
     chk('Show timestamp',C.ts,v=>{C.ts=v;u()}));
   const h=document.createElement('h3');h.textContent='Fields';p.append(h);
@@ -174,7 +174,7 @@ function buildClassic(){
   drawB();
 }
 function classicJSON(){
-  const e={};if(C.title)e.title=C.title;if(C.description)e.description=fixAnsi(C.description);if(C.url)e.url=C.url;e.color=num(C.color);
+  const e={};if(C.title)e.title=C.title;if(C.description)e.description=fixAnsi(C.description);if(C.url)e.url=C.url;if(C.cu)e.color=num(C.color);
   if(C.an){e.author={name:C.an};if(C.ai)e.author.icon_url=C.ai}
   if(C.ft){e.footer={text:C.ft};if(C.fi)e.footer.icon_url=C.fi}
   if(C.th)e.thumbnail={url:C.th};if(C.img)e.image={url:C.img};
@@ -198,7 +198,7 @@ function imgFail(el){
 function classicPV(){
   const j=subPH(classicJSON()),e=j.embeds[0];
   const rows=(j.components||[]).map(r=>`<div class="ar" style="margin-top:6px">${r.components.map(rBtn).join('')}</div>`).join('');
-  return`<div class="e" style="border-color:${C.color}">${e.author?`<div class="au">${e.author.icon_url?`${pimg(e.author.icon_url,'ic')}`:''}${esc(e.author.name)}</div>`:''}
+  return`<div class="e" style="border-color:${C.cu?C.color:'#4e5058'}">${e.author?`<div class="au">${e.author.icon_url?`${pimg(e.author.icon_url,'ic')}`:''}${esc(e.author.name)}</div>`:''}
   ${e.title?`<div class="ti">${e.url?`<a>${esc(e.title)}</a>`:esc(e.title)}</div>`:''}${e.description?`<div>${md(e.description)}</div>`:''}
   ${e.fields?`<div class="fs">${e.fields.map(f=>`<div class="${f.inline?'in':''}"><b>${esc(f.name)}</b>${md(f.value)}</div>`).join('')}</div>`:''}
   ${e.image?`${pimg(e.image.url,'big')}`:''}${e.thumbnail?`${pimg(e.thumbnail.url,'th')}`:''}
@@ -210,7 +210,7 @@ let uidn=0;const uid=p=>p+'_'+(++uidn);
 const nb=()=>({label:'Click me',style:1,url:'',cid:uid('button'),dis:false});
 const ns=()=>({cid:uid('select'),ph:'',min:'1',max:'1',opts:[{label:'Option 1',value:'1',desc:''}]});
 const NEW={
-  container:()=>({t:'container',useColor:true,color:'#ffffff',spoiler:false,children:[]}),
+  container:()=>({t:'container',useColor:false,color:'#ffffff',spoiler:false,children:[]}),
   text:()=>({t:'text',content:''}),
   section:()=>({t:'section',content:'',acc:'thumb',thumb:'',tdesc:'',btn:nb()}),
   row:()=>({t:'row',kind:'buttons',btns:[nb()],sel:ns()}),
@@ -252,7 +252,8 @@ function card(b,arr,i,rb,u){
   dnd(c,b,arr,hd.querySelector('.grip'),rb);
   const T=b.t;
   if(T==='container'){
-    c.append(chk('Accent color',b.useColor,v=>{b.useColor=v;u()}),clr(b.color,v=>{b.color=v;u()}),chk('Spoiler',b.spoiler,v=>{b.spoiler=v;u()}));
+    const on=chk('Accent color',b.useColor,v=>{b.useColor=v;u()});
+    c.append(on,clr(b.color,v=>{b.color=v;b.useColor=true;on.firstChild.checked=true;u()}),chk('Spoiler',b.spoiler,v=>{b.spoiler=v;u()}));
     addBar(c,CHILD,b.children,rb);b.children.forEach((x,j)=>c.append(card(x,b.children,j,rb,u)));c.append(zone(b.children,rb));
   }
   if(T==='text')c.append(tf('Content (markdown, up to 4000 characters)',b.content,v=>{b.content=v;u()},1));
@@ -428,6 +429,7 @@ $('#copy').onclick=async()=>{
 
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && !('cu' in s.C)) s.V.M.forEach(x => { if (x.t === 'container' && ['#ffffff', '#f786d7'].includes(x.color)) x.useColor = false; });
     if (s) { Object.assign(C, s.C); Object.assign(V, s.V); uidn = s.n; }
   } catch (e) {}
   const oldUpd = upd;
