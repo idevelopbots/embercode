@@ -1,76 +1,71 @@
 (() => {
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:#050508';
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:#020205';
   const bg = document.getElementById('bg');
   bg ? bg.after(c) : document.body.prepend(c);
 
   let w, h, mx = -999, my = -999;
-  let particles = [], shockwaves = [];
-  const PARTICLE_COUNT = Math.min(window.innerWidth > 768 ? 600 : 250, 600);
-
-  let state = 'chaos'; // 'chaos' or 'recollect'
-  let stateTimer = performance.now();
+  let particles = [];
+  const PARTICLE_COUNT = Math.min(window.innerWidth > 768 ? 700 : 300, 700);
 
   class Particle {
     constructor() {
       this.reset(true);
     }
     reset(randomPos = false) {
-      this.x = randomPos ? Math.random() * w : (Math.random() < 0.5 ? -20 : w + 20);
-      this.y = randomPos ? Math.random() * h : (Math.random() < 0.5 ? -20 : h + 20);
-      this.vx = (Math.random() - 0.5) * 2;
-      this.vy = (Math.random() - 0.5) * 2;
-      this.baseSize = Math.random() * 2 + 1;
-      this.size = this.baseSize;
-      this.color = Math.random() > 0.4 ? (Math.random() > 0.5 ? '#00f3ff' : '#ff007f') : '#ffffff';
-    }
-    update(centerX, centerY) {
-      if (state === 'recollect') {
-        // Pull tightly into a center vortex point
-        const dx = centerX - this.x;
-        const dy = centerY - this.y;
-        const dist = Math.hypot(dx, dy);
-        
-        // Orbital force + pull to center
-        const angle = Math.atan2(dy, dx) + 1.57; // 90 deg offset for tight orbit
-        this.vx = Math.cos(angle) * 6 + (dx / dist) * 4;
-        this.vy = Math.sin(angle) * 6 + (dy / dist) * 4;
+      // Spawn around the edges of the screen
+      if (randomPos) {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
       } else {
-        // Chaos / Mouse interaction state
-        const dx = mx - this.x;
-        const dy = my - this.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 300 && dist > 10) {
-          const force = (1 - dist / 300) * 4;
-          const angle = Math.atan2(dy, dx) + 1.2;
-          this.vx += Math.cos(angle) * force * 0.4 + (dx / dist) * force * 0.2;
-          this.vy += Math.sin(angle) * force * 0.4 + (dy / dist) * force * 0.2;
-        }
-
-        // Check shockwaves
-        for (let sw of shockwaves) {
-          const sDist = Math.hypot(this.x - sw.x, this.y - sw.y);
-          if (Math.abs(sDist - sw.radius) < 20) {
-            const pushAngle = Math.atan2(this.y - sw.y, this.x - sw.x);
-            this.vx += Math.cos(pushAngle) * 8;
-            this.vy += Math.sin(pushAngle) * 8;
-          }
-        }
-        this.vx *= 0.94;
-        this.vy *= 0.94;
+        const side = Math.floor(Math.random() * 4);
+        if (side === 0) { this.x = Math.random() * w; this.y = -20; }
+        else if (side === 1) { this.x = Math.random() * w; this.y = h + 20; }
+        else if (side === 2) { this.x = -20; this.y = Math.random() * h; }
+        else { this.x = w + 20; this.y = Math.random() * h; }
       }
+      this.vx = (Math.random() - 0.5) * 1;
+      this.vy = (Math.random() - 0.5) * 1;
+      this.baseSize = Math.random() * 2 + 0.8;
+      this.size = this.baseSize;
+      // Deep space palette with neon event horizon highlights
+      const colors = ['#4a0e4e', '#7b1fa2', '#00e5ff', '#ff0055', '#ffffff'];
+      this.color = colors[Math.floor(Math.random() * colors.length)];
+      this.orbitSpeed = (Math.random() * 0.05 + 0.02) * (Math.random() < 0.5 ? 1 : -1);
+      this.angle = Math.random() * Math.PI * 2;
+    }
+    update(bx, by) {
+      const dx = bx - this.x;
+      const dy = by - this.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Heavy gravitational pull toward the cursor (the black hole)
+      // The closer you get, the exponentially stronger the pull becomes, making it nearly impossible to escape
+      const pull = Math.min(5000 / (dist * dist + 40), 18);
       
+      // Accretion disk orbital spin + intense gravitational drag
+      this.angle += this.orbitSpeed;
+      const tangentX = -Math.sin(this.angle) * 2;
+      const tangentY = Math.cos(this.angle) * 2;
+
+      this.vx += (dx / dist) * pull + tangentX * 0.2;
+      this.vy += (dy / dist) * pull + tangentY * 0.2;
+
+      // Heavy drag / friction of spacetime near the event horizon
+      this.vx *= 0.85;
+      this.vy *= 0.85;
+
       this.x += this.vx;
       this.y += this.vy;
 
-      if (state === 'chaos' && (this.x < -50 || this.x > w + 50 || this.y < -50 || this.y > h + 50)) {
+      // If sucked into the singularity, reset them back into the void
+      if (dist < 12 || this.x < -100 || this.x > w + 100 || this.y < -100 || this.y > h + 100) {
         this.reset();
       }
     }
     draw() {
       g.fillStyle = this.color;
-      g.shadowBlur = 8;
+      g.shadowBlur = 6;
       g.shadowColor = this.color;
       g.beginPath();
       g.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -88,66 +83,56 @@
     w = innerWidth; h = innerHeight;
     c.width = w * d; c.height = h * d;
     g.setTransform(d, 0, 0, d, 0, 0);
+    // Initialize cursor near the center if uninitialized
+    if (mx === -999) { mx = w / 2; my = h / 2; }
     init();
   }
 
+  // Heavily lagged, sluggish cursor tracking to simulate fighting gravity
+  let cx = w / 2, cy = h / 2;
   const move = e => { mx = e.clientX; my = e.clientY; };
-  
-  // UI Safety Check: Verifies if the click happens over interactive elements
-  const isOverUI = (x, y) => {
-    const el = document.elementFromPoint(x, y);
-    if (!el) return false;
-    return el.closest('a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="tab"]');
-  };
-
-  const click = e => {
-    if (isOverUI(e.clientX, e.clientY)) return; // Don't trigger if clicking UI
-    shockwaves.push({ x: e.clientX, y: e.clientY, radius: 10, maxRadius: Math.max(w, h) * 0.6, alpha: 1 });
-  };
 
   addEventListener('pointermove', move);
-  addEventListener('pointerdown', click);
-  document.documentElement.addEventListener('pointerleave', () => { mx = -999; my = -999; });
+  addEventListener('pointerdown', move);
+  document.documentElement.addEventListener('pointerleave', () => { 
+    // Keep it centered if mouse leaves window
+    mx = w / 2; my = h / 2; 
+  });
   addEventListener('resize', size);
   size();
 
-  function loop(timestamp) {
-    // Switch state every 10 seconds (10000ms)
-    if (timestamp - stateTimer > 10000) {
-      state = state === 'chaos' ? 'recollect' : 'chaos';
-      stateTimer = timestamp;
-    }
+  function loop() {
+    // Extremely sluggish interpolation for the cursor position (fighting the pull)
+    // Makes the user's cursor feel like it's dragging through thick heavy matter
+    cx += (mx - cx) * 0.04;
+    cy += (my - cy) * 0.04;
 
-    g.fillStyle = 'rgba(5, 5, 8, 0.25)';
+    // Motion blur trail for the black hole void
+    g.fillStyle = 'rgba(2, 2, 5, 0.3)';
     g.fillRect(0, 0, w, h);
 
-    const centerX = w / 2;
-    const centerY = h / 2;
+    // Draw the Black Hole core & Event Horizon glow
+    const grad = g.createRadialGradient(cx, cy, 2, cx, cy, 140);
+    grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    grad.addColorStop(0.2, 'rgba(10, 0, 25, 0.9)');
+    grad.addColorStop(0.5, 'rgba(123, 31, 162, 0.15)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, 140, 0, Math.PI * 2);
+    g.fill();
 
-    // Update and draw shockwaves
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
-      let sw = shockwaves[i];
-      sw.radius += 14;
-      sw.alpha = 1 - (sw.radius / sw.maxRadius);
-      
-      if (sw.alpha <= 0) {
-        shockwaves.splice(i, 1);
-        continue;
-      }
+    // Event horizon core ring (Photon sphere)
+    g.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(cx, cy, 18, 0, Math.PI * 2);
+    g.stroke();
 
-      g.strokeStyle = `rgba(0, 243, 255, ${sw.alpha})`;
-      g.lineWidth = 3;
-      g.shadowBlur = 15;
-      g.shadowColor = '#00f3ff';
-      g.beginPath();
-      g.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-      g.stroke();
-      g.shadowBlur = 0;
-    }
-
-    // Update & draw particles
+    // Update & draw swirling particles
     particles.forEach(p => {
-      p.update(centerX, centerY);
+      p.update(cx, cy);
       p.draw();
     });
 
