@@ -1,14 +1,14 @@
 // ==========================================
-// COMBINED JULES / COASTLINE EXPERIENCE SCRIPT
+// COMBINED HOLLOW / COASTLINE EXPERIENCE SCRIPT
 // (SAFE NAVIGATION + QUOTE HITS)
 // ==========================================
 
 // ---------- Logo / favicon (single source of truth) ----------
 const LOGO = 'https://i.ibb.co/hJ0X1Wdk/adba13da4c83f18217dad6e467a396e5.jpg';
 const FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#1b082a"/>' +
-  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#b19cd9"/>' +
-  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#f3e8ff"/></svg>');
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#121212"/>' +
+  '<path d="M32 10l6.6 14.2 15.4 1.8-11.4 10.6 3 15.4L32 44.3 18.4 52l3-15.4L10 26l15.4-1.8z" fill="#a9a9a9"/>' +
+  '<path d="M32 18l3.6 7.8 8.4 1-6.2 5.8 1.6 8.4L32 37.6l-7.4 4.4 1.6-8.4-6.2-5.8 8.4-1z" fill="#eeeeee"/></svg>');
 
 function setFavicon(href) {
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());
@@ -36,10 +36,10 @@ function fixAssets() {
 
 // ---------- Announcement bar ----------
 const ANNOUNCEMENT = {
-  text: 'Jules is undergoing maintenance soon.',
+  text: 'Hollow is undergoing maintenance soon.',
   linkText: 'Know why',
   link: 'https://discord.gg/Ez2F9jaVTE',
-  icon: '\u2728',
+  icon: '\u2726',
   enabled: true
 };
 
@@ -237,11 +237,11 @@ window.addEventListener('pageshow', showPage);
       font:italic 900 clamp(22px,4.6vw,40px)/1.06 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;
       letter-spacing:.01em;text-transform:uppercase;transform-origin:center;will-change:transform,opacity;
       animation:qslam 2.4s cubic-bezier(.2,.8,.2,1) forwards}
-    .qhit .qt{position:relative;display:inline-block;isolation:isolate;color:#fff;
-      -webkit-text-fill-color:#fff;filter:drop-shadow(0 0 12px rgba(168,85,247,.8))}
+    .qhit .qt{position:relative;display:inline-block;isolation:isolate;color:#ffffff;
+      -webkit-text-fill-color:#ffffff;filter:drop-shadow(0 0 12px rgba(128,128,128,.8))}
     .qhit .qt::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;
-      -webkit-text-fill-color:#9333ea;color:#9333ea;-webkit-text-stroke:8px #9333ea;
-      text-shadow:3px 4px 0 #3b0764}
+      -webkit-text-fill-color:#656565;color:#656565;-webkit-text-stroke:8px #656565;
+      text-shadow:3px 4px 0 #212121}
     @keyframes qslam{
       0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot)) scale(3.4) skewX(-16deg);filter:blur(10px)}
       13%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(.9) skewX(-8deg);filter:blur(0)}
@@ -255,7 +255,7 @@ window.addEventListener('pageshow', showPage);
     .qhit.calm{animation:qfade 1.8s ease forwards}
     @keyframes qfade{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot))}15%,80%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot))}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot))}}
     .qflash{position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;
-      background:radial-gradient(circle at var(--fx) var(--fy),rgba(255,255,255,.55),rgba(168,85,247,.28) 30%,rgba(75,0,130,0) 65%)}
+      background:radial-gradient(circle at var(--fx) var(--fy),rgba(255,255,255,.55),rgba(128,128,128,.28) 30%,rgba(37,37,37,0) 65%)}
     .qflash.go{animation:qflash .24s ease-out}
     @keyframes qflash{0%{opacity:1}100%{opacity:0}}
     #bg.qshake{animation:qshake .28s linear}
@@ -296,7 +296,7 @@ window.addEventListener('pageshow', showPage);
     fx.rings.forEach(o => {
       o.r += dt * 950;
       const a = 1 - o.life / .45;
-      rx.strokeStyle = `rgba(216,180,254,${a})`;
+      rx.strokeStyle = `rgba(199,199,199,${a})`;
       rx.lineWidth = 1 + 7 * a;
       rx.beginPath(); rx.arc(o.x, o.y, o.r, 0, Math.PI * 2); rx.stroke();
     });
@@ -305,7 +305,7 @@ window.addEventListener('pageshow', showPage);
     fx.lines.forEach(o => {
       const p = o.life / .28;
       const s = o.r0 + p * 150, e = o.r0 + o.len * (.35 + p * .65);
-      rx.strokeStyle = `rgba(243,232,255,${1 - p})`;
+      rx.strokeStyle = `rgba(238,238,238,${1 - p})`;
       rx.lineWidth = .6 + 2.6 * (1 - p);
       rx.beginPath();
       rx.moveTo(o.x + Math.cos(o.a) * s, o.y + Math.sin(o.a) * s);
@@ -319,7 +319,7 @@ window.addEventListener('pageshow', showPage);
       o.x += o.vx * dt; o.y += o.vy * dt;
       o.vx *= drag; o.vy *= drag;
       const a = 1 - o.life / o.max;
-      rx.strokeStyle = `rgba(233,213,255,${a})`;
+      rx.strokeStyle = `rgba(224,224,224,${a})`;
       rx.lineWidth = 1 + 2 * a;
       rx.beginPath(); rx.moveTo(o.x - o.vx * .03, o.y - o.vy * .03); rx.lineTo(o.x, o.y); rx.stroke();
     });
@@ -437,12 +437,12 @@ window.addEventListener('pageshow', showPage);
 
   const drawSky = t => {
     const lg = ctx.createLinearGradient(0, 0, 0, h);
-    lg.addColorStop(0, '#0a0216'); lg.addColorStop(.55, '#190a2e'); lg.addColorStop(1, '#2c104a');
+    lg.addColorStop(0, '#070707'); lg.addColorStop(.55, '#131313'); lg.addColorStop(1, '#1f1f1f');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
 
     const m = Math.max(w, h);
-    glow(w * .2 + Math.sin(t * .00007) * 60, h * .25, m * .5, '138,43,226', .18);
-    glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '75,0,130', .16);
+    glow(w * .2 + Math.sin(t * .00007) * 60, h * .25, m * .5, '92,92,92', .18);
+    glow(w * .85 + Math.cos(t * .00006) * 60, h * .7, m * .55, '37,37,37', .16);
 
     const ox = mouse.x - w / 2, oy = mouse.y - h / 2;
 
@@ -452,7 +452,7 @@ window.addEventListener('pageshow', showPage);
       const tw = calm ? .85 : .55 + .45 * Math.sin(t * .002 * s.s + s.p);
       
       ctx.globalAlpha = tw * (.35 + s.z * .65);
-      ctx.fillStyle = s.z > .85 ? '#f3e8ff' : '#d8b4fe';
+      ctx.fillStyle = s.z > .85 ? '#eeeeee' : '#c7c7c7';
       ctx.beginPath(); ctx.arc(x, y, s.z * 1.3, 0, 6.28); ctx.fill();
     });
     ctx.globalAlpha = 1;
@@ -493,7 +493,7 @@ window.addEventListener('pageshow', showPage);
     rx.scale(pop, pop);
     rx.translate(-tailX, -(by + bh));
 
-    rx.fillStyle = '#fff'; rx.strokeStyle = '#9333ea'; rx.lineWidth = 3; rx.lineJoin = 'round';
+    rx.fillStyle = '#ffffff'; rx.strokeStyle = '#656565'; rx.lineWidth = 3; rx.lineJoin = 'round';
     roundRect(rx, bx, by, bw, bh, 12);
     rx.fill(); rx.stroke();
     // tail (covers the bubble border where it joins)
@@ -502,16 +502,16 @@ window.addEventListener('pageshow', showPage);
     rx.lineTo(tailX, by + bh + 9);
     rx.lineTo(tailX + 7, by + bh - 1.5);
     rx.closePath();
-    rx.fillStyle = '#fff'; rx.fill();
+    rx.fillStyle = '#ffffff'; rx.fill();
     rx.beginPath();
     rx.moveTo(tailX - 7, by + bh);
     rx.lineTo(tailX, by + bh + 9);
     rx.lineTo(tailX + 7, by + bh);
     rx.stroke();
-    rx.fillStyle = '#fff';
+    rx.fillStyle = '#ffffff';
     rx.fillRect(tailX - 6, by + bh - 3, 12, 3.5);
 
-    rx.fillStyle = '#3b0764';
+    rx.fillStyle = '#212121';
     rx.textBaseline = 'middle'; rx.textAlign = 'center';
     rx.fillText(b.text, bx + bw / 2, by + bh / 2 + 1);
     rx.restore();
@@ -529,7 +529,7 @@ window.addEventListener('pageshow', showPage);
     rx.translate(pal.x, pal.y);
 
     // ground shadow
-    rx.fillStyle = 'rgba(10,2,22,.35)';
+    rx.fillStyle = 'rgba(7,7,7,.35)';
     rx.beginPath(); rx.ellipse(0, 20, 15 - bob * .6, 4.5, 0, 0, 6.28); rx.fill();
 
     rx.scale(pal.dir, 1);
@@ -544,24 +544,24 @@ window.addEventListener('pageshow', showPage);
       rx.beginPath(); rx.moveTo(x0, y0);
       rx.lineTo(x0 + Math.sin(ang) * len, y0 + Math.cos(ang) * len); rx.stroke();
     };
-    limb(-3, 9, -swing, 11, '#6b21a8', 5);
-    limb(-1, -2, swing * 1.1, 9, '#7e22ce', 4);
+    limb(-3, 9, -swing, 11, '#474747', 5);
+    limb(-1, -2, swing * 1.1, 9, '#515151', 4);
 
     // body
     rx.save();
     rx.scale(1 / sq, sq);
     const g = rx.createLinearGradient(0, -20, 0, 14);
-    g.addColorStop(0, '#d8b4fe'); g.addColorStop(.55, '#a855f7'); g.addColorStop(1, '#7e22ce');
-    rx.fillStyle = g; rx.strokeStyle = '#4c1d95'; rx.lineWidth = 2.5;
+    g.addColorStop(0, '#c7c7c7'); g.addColorStop(.55, '#808080'); g.addColorStop(1, '#515151');
+    rx.fillStyle = g; rx.strokeStyle = '#393939'; rx.lineWidth = 2.5;
     rx.beginPath(); rx.ellipse(0, -4, 14, 16, 0, 0, 6.28); rx.fill(); rx.stroke();
     // belly
-    rx.fillStyle = 'rgba(243,232,255,.55)';
+    rx.fillStyle = 'rgba(238,238,238,.55)';
     rx.beginPath(); rx.ellipse(2, 1, 7.5, 9, 0, 0, 6.28); rx.fill();
     // antenna with glowing tip
-    rx.strokeStyle = '#4c1d95'; rx.lineWidth = 2;
+    rx.strokeStyle = '#393939'; rx.lineWidth = 2;
     const wob = Math.sin(ph * 2 + 1) * 3 * run - run * 4;
     rx.beginPath(); rx.moveTo(0, -19); rx.quadraticCurveTo(-2 + wob * .4, -26, wob, -30); rx.stroke();
-    rx.fillStyle = '#f3e8ff';
+    rx.fillStyle = '#eeeeee';
     rx.beginPath(); rx.arc(wob, -31, 3.2, 0, 6.28); rx.fill();
     rx.restore();
 
@@ -571,18 +571,18 @@ window.addEventListener('pageshow', showPage);
     const px = Math.cos(la) * lk, py = Math.sin(la) * lk;
     const blink = (t % 3600) < 120 ? .15 : 1;
     [[3, -8], [10, -8]].forEach(([ex, ey]) => {
-      rx.fillStyle = '#fff';
+      rx.fillStyle = '#ffffff';
       rx.beginPath(); rx.ellipse(ex, ey, 3.6, 4.4 * blink, 0, 0, 6.28); rx.fill();
-      rx.fillStyle = '#2e1065';
+      rx.fillStyle = '#232323';
       rx.beginPath(); rx.arc(ex + px, ey + py * blink, 1.9, 0, 6.28); rx.fill();
     });
     // mouth: open while running
-    rx.fillStyle = '#4c1d95';
+    rx.fillStyle = '#393939';
     rx.beginPath(); rx.ellipse(8, -1, 2.6, 1.2 + run * 1.8, 0, 0, 6.28); rx.fill();
 
     // front leg + front arm
-    limb(3, 10, swing, 11, '#7e22ce', 5);
-    limb(1, -1, -swing * 1.1, 10, '#a855f7', 4);
+    limb(3, 10, swing, 11, '#515151', 5);
+    limb(1, -1, -swing * 1.1, 10, '#808080', 4);
 
     rx.restore();
     drawBubble(t);
