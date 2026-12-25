@@ -1,6 +1,12 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const num = h => parseInt(h.slice(1), 16);
+
+// Properly convert a hex color string (e.g. "#5865f2") to a base-10 decimal integer for Discord embeds
+const num = h => {
+  if (!h) return 0;
+  let clean = h.startsWith('#') ? h.slice(1) : h;
+  return parseInt(clean, 16) || 0;
+};
 
 /* ---------- Placeholders (preview only) ---------- */
 const PH_USER_ID = '000000000000000000';
@@ -187,12 +193,24 @@ function buildClassic() {
 }
 
 function classicJSON() {
-  const e = {}; if (C.title) e.title = C.title; if (C.description) e.description = fixAnsi(C.description); if (C.url) e.url = C.url; if (C.cu) e.color = num(C.color);
+  const e = {}; 
+  if (C.title) e.title = C.title; 
+  if (C.description) e.description = fixAnsi(C.description); 
+  if (C.url) e.url = C.url; 
+  
+  if (C.cu && C.color) {
+    e.color = num(C.color);
+  }
+
   if (C.an) { e.author = { name: C.an }; if (C.ai) e.author.icon_url = C.ai; }
   if (C.ft) { e.footer = { text: C.ft }; if (C.fi) e.footer.icon_url = C.fi; }
   if (C.th) e.thumbnail = { url: C.th }; if (C.img) e.image = { url: C.img };
-  const f = C.fields.filter(x => x.name && x.value); if (f.length) e.fields = f.map(x => ({ name: x.name, value: fixAnsi(x.value), inline: x.inline }));
+  
+  const f = C.fields.filter(x => x.name && x.value); 
+  if (f.length) e.fields = f.map(x => ({ name: x.name, value: fixAnsi(x.value), inline: x.inline }));
+  
   if (C.ts) e.timestamp = new Date().toISOString();
+  
   const out = { embeds: [e] };
   const bs = C.btns.map(gBtn).filter(Boolean), rows = [];
   for (let i = 0; i < bs.length; i += 5) rows.push({ type: 1, components: bs.slice(i, i + 5) });
@@ -324,7 +342,7 @@ function gen(b) {
     case 'section': {
       if (!b.content) return null; let a = null;
       if (b.acc === 'thumb' && b.thumb) { a = { type: 11, media: { url: b.thumb } }; if (b.tdesc) a.description = b.tdesc; } else if (b.acc === 'button') a = gBtn(b.btn);
-      return a ? { type: 9, components: [{ type: 10, content: fixAnsi(b.content.slice(0, 4000)) }], accessory: a } : { type: 10, content: fixAnsi(b.content.slice(0, 4000)) };
+      return a ? { type: 9, components: [{ type: 10, content: fixAnsi(b.content.slice(0, 4000))}], accessory: a } : { type: 10, content: fixAnsi(b.content.slice(0, 4000)) };
     }
     case 'row': { const c = b.kind === 'buttons' ? b.btns.map(gBtn).filter(Boolean) : [gSel(b.sel)].filter(Boolean); return c.length ? { type: 1, components: c } : null; }
     case 'separator': return { type: 14, divider: b.divider, spacing: b.spacing };
