@@ -7,8 +7,20 @@
   let w = window.innerWidth, h = window.innerHeight;
   let mx = w / 2, my = h / 2;
   let cx = w / 2, cy = h / 2;
-  let particles = [];
+  let particles = [], stars = [];
   const PARTICLE_COUNT = Math.min(w > 768 ? 700 : 300, 700);
+
+  // Background stars that alternate a simple soft black and white (twinkling)
+  const initStars = () => {
+    const starCount = Math.round((w * h) / 3000);
+    stars = Array.from({ length: starCount }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      size: Math.random() * 1.5 + 0.5,
+      alpha: Math.random(),
+      speed: Math.random() * 0.02 + 0.005
+    }));
+  };
 
   class Particle {
     constructor() {
@@ -71,6 +83,7 @@
 
   function init() {
     particles = Array.from({ length: PARTICLE_COUNT }, () => new Particle());
+    initStars();
   }
 
   function size() {
@@ -78,6 +91,7 @@
     w = innerWidth; h = innerHeight;
     c.width = w * d; c.height = h * d;
     g.setTransform(d, 0, 0, d, 0, 0);
+    if (mx === -999) { mx = w / 2; my = h / 2; }
     init();
   }
 
@@ -95,12 +109,23 @@
   size();
 
   function loop() {
-    // Sluggish interpolation with finiteness safeguards
     if (Number.isFinite(mx)) cx += (mx - cx) * 0.04;
     if (Number.isFinite(my)) cy += (my - cy) * 0.04;
 
     g.fillStyle = 'rgba(2, 2, 5, 0.3)';
     g.fillRect(0, 0, w, h);
+
+    // Render twinkling soft black/white background stars
+    stars.forEach(s => {
+      s.alpha += s.speed;
+      const tAlpha = (Math.sin(s.alpha) + 1) / 2; // oscillates smoothly between 0 and 1
+      // Alternating between soft dark gray/black and bright white
+      const colorVal = Math.floor(tAlpha * 200 + 55); 
+      g.fillStyle = `rgba(${colorVal}, ${colorVal}, ${colorVal}, ${0.2 + tAlpha * 0.6})`;
+      g.beginPath();
+      g.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      g.fill();
+    });
 
     if (Number.isFinite(cx) && Number.isFinite(cy)) {
       const grad = g.createRadialGradient(cx, cy, 2, cx, cy, 140);
