@@ -10,8 +10,8 @@ const PH={
   '{server.members}':'0',
   '{server.name}':'Hollow Support',
   '{server.boosts}':'67',
-  '{server.icon}':'https://i.ibb.co/V0J7xbxD/COASTLINE.png',
-  '{server.banner}':'https://i.ibb.co/DDjpdMXQ/21991556-760f-40a3-969c-f1cfe20c3f3c.webp'
+  '{server.icon}':'https://i.postimg.cc/6qKLWwtR/adba13da4c83f18217dad6e467a396e5.jpg',
+  '{server.banner}':'https://i.postimg.cc/7LqBVgpg/7d6f9f514f8b293ef3c772ff034bbd72.jpg'
 };
 const PH_RE=new RegExp(Object.keys(PH).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 const subPH=v=>typeof v==='string'?v.replace(PH_RE,m=>PH[m])
