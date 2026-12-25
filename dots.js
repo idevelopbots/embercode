@@ -1,88 +1,130 @@
 (() => {
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:#050508';
   const bg = document.getElementById('bg');
   bg ? bg.after(c) : document.body.prepend(c);
-  
-  const GAP = 35, REACH = 180;
-  let w, h, mx = -999, my = -999, x = -999, y = -999, queued = false;
 
-  function draw(t) {
-    queued = false;
-    x += (mx - x) * .15; y += (my - y) * .15; // smooth gliding catch-up
-    g.clearRect(0, 0, w, h);
+  let w, h, mx = -999, my = -999, px = -999, py = -999;
+  let particles = [], shockwaves = [];
+  const PARTICLE_COUNT = Math.min(window.innerWidth > 768 ? 600 : 250, 600);
 
-    const time = t * 0.003;
-    const dots = [];
-
-    // First pass: Calculate positions and save data
-    for (let i = GAP / 2; i < w; i += GAP) {
-      for (let j = GAP / 2; j < h; j += GAP) {
-        // Organic breathing wave offset
-        const wave = Math.sin(i * 0.03 + time) * Math.cos(j * 0.03 + time) * 2.5;
-        const dist = Math.hypot(i - x, j - y);
-        const near = Math.max(0, 1 - dist / REACH);
-
-        // Magnetic attraction near cursor
-        const pull = near * near * 15;
-        const dx = dist ? (x - i) / dist : 0;
-        const dy = dist ? (y - j) / dist : 0;
-
-        const curX = i + dx * pull;
-        const curY = j + dy * pull + wave;
-
-        dots.push({ x: curX, y: curY, near, baseI: i, baseJ: j });
-
-        // Draw dot
-        const alpha = Math.min(1, 0.2 + 0.8 * near + (wave + 2.5) * 0.1);
-        const radius = 1 + 4.5 * near * near;
-        
-        g.fillStyle = near > 0.1 
-          ? `rgba(255, 255, 255, ${alpha})` 
-          : `rgba(180, 180, 200, ${alpha * 0.4})`;
-        
-        g.beginPath(); 
-        g.arc(curX, curY, radius, 0, 7); 
-        g.fill();
-      }
+  class Particle {
+    constructor() {
+      this.reset(true);
     }
+    reset(randomPos = false) {
+      this.x = randomPos ? Math.random() * w : (Math.random() < 0.5 ? -20 : w + 20);
+      this.y = randomPos ? Math.random() * h : (Math.random() < 0.5 ? -20 : h + 20);
+      this.vx = (Math.random() - 0.5) * 2;
+      this.vy = (Math.random() - 0.5) * 2;
+      this.baseSize = Math.random() * 2 + 1;
+      this.size = this.baseSize;
+      this.color = Math.random() > 0.4 ? (Math.random() > 0.5 ? '#00f3ff' : '#ff007f') : '#ffffff';
+      this.life = Math.random() * 200 + 100;
+    }
+    update() {
+      // Orbit / pull toward mouse
+      const dx = mx - this.x;
+      const dy = my - this.y;
+      const dist = Math.hypot(dx, dy);
 
-    // Second pass: Draw subtle constellation lines between active dots near the cursor
-    g.lineWidth = 0.6;
-    for (let i = 0; i < dots.length; i++) {
-      if (dots[i].near < 0.3) continue;
-      for (let j = i + 1; j < dots.length; j++) {
-        if (dots[j].near < 0.3) continue;
-        const d = Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y);
-        if (d < GAP * 1.5) {
-          const lineAlpha = (1 - d / (GAP * 1.5)) * Math.min(dots[i].near, dots[j].near);
-          g.strokeStyle = `rgba(255, 255, 255, ${lineAlpha * 0.4})`;
-          g.beginPath();
-          g.moveTo(dots[i].x, dots[i].y);
-          g.lineTo(dots[j].x, dots[j].y);
-          g.stroke();
+      if (dist < 300 && dist > 10) {
+        // Vortex force (perpendicular + attraction)
+        const force = (1 - dist / 300) * 4;
+        const angle = Math.atan2(dy, dx) + 1.2; // 1.2 radians offset for orbital spin
+        this.vx += Math.cos(angle) * force * 0.4 + (dx / dist) * force * 0.2;
+        this.vy += Math.sin(angle) * force * 0.4 + (dy / dist) * force * 0.2;
+      }
+
+      // Check shockwaves
+      for (let sw of shockwaves) {
+        const sDist = Math.hypot(this.x - sw.x, this.y - sw.y);
+        if (Math.abs(sDist - sw.radius) < 20) {
+          const pushAngle = Math.atan2(this.y - sw.y, this.x - sw.x);
+          this.vx += Math.cos(pushAngle) * 8;
+          this.vy += Math.sin(pushAngle) * 8;
         }
       }
-    }
 
-    if (Math.hypot(mx - x, my - y) > 0.1 || Math.sin(time) !== 0) queue();
+      // Friction & speed limit
+      this.vx *= 0.94;
+      this.vy *= 0.94;
+      
+      this.x += this.vx;
+      this.y += this.vy;
+
+      // Wrap edges
+      if (this.x < -50 || this.x > w + 50 || this.y < -50 || this.y > h + 50) {
+        this.reset();
+      }
+    }
+    draw() {
+      g.fillStyle = this.color;
+      g.shadowBlur = 10;
+      g.shadowColor = this.color;
+      g.beginPath();
+      g.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      g.fill();
+      g.shadowBlur = 0; // reset for performance
+    }
   }
 
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
-  
+  function init() {
+    particles = Array.from({ length: PARTICLE_COUNT }, () => new Particle());
+  }
+
   function size() {
     const d = Math.min(devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight; c.width = w * d; c.height = h * d;
-    g.setTransform(d, 0, 0, d, 0, 0); queue();
+    w = innerWidth; h = innerHeight;
+    c.width = w * d; c.height = h * d;
+    g.setTransform(d, 0, 0, d, 0, 0);
+    init();
   }
 
-  const move = e => { mx = e.clientX; my = e.clientY; queue(); };
-  addEventListener('pointermove', move); addEventListener('pointerdown', move);
-  document.documentElement.addEventListener('pointerleave', () => { mx = my = -999; queue(); });
-  addEventListener('resize', size); 
+  const move = e => { mx = e.clientX; my = e.clientY; };
+  const click = e => {
+    shockwaves.push({ x: e.clientX, y: e.clientY, radius: 10, maxRadius: Math.max(w, h) * 0.6, alpha: 1 });
+  };
+
+  addEventListener('pointermove', move);
+  addEventListener('pointerdown', click);
+  document.documentElement.addEventListener('pointerleave', () => { mx = -999; my = -999; });
+  addEventListener('resize', size);
   size();
-  
-  // Continuous loop for ambient wave motion
-  const loop = t => { queue(); requestAnimationFrame(loop); };
+
+  function loop() {
+    // Semi-transparent clear for motion blur trails
+    g.fillStyle = 'rgba(5, 5, 8, 0.25)';
+    g.fillRect(0, 0, w, h);
+
+    // Update and draw shockwaves
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      let sw = shockwaves[i];
+      sw.radius += 14;
+      sw.alpha = 1 - (sw.radius / sw.maxRadius);
+      
+      if (sw.alpha <= 0) {
+        shockwaves.splice(i, 1);
+        continue;
+      }
+
+      g.strokeStyle = `rgba(0, 243, 255, ${sw.alpha})`;
+      g.lineWidth = 3;
+      g.shadowBlur = 15;
+      g.shadowColor = '#00f3ff';
+      g.beginPath();
+      g.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      g.stroke();
+      g.shadowBlur = 0;
+    }
+
+    // Update & draw particles
+    particles.forEach(p => {
+      p.update();
+      p.draw();
+    });
+
+    requestAnimationFrame(loop);
+  }
   requestAnimationFrame(loop);
 })();
