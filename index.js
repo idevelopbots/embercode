@@ -36,9 +36,9 @@ function fixAssets() {
 
 // ---------- Announcement bar ----------
 const ANNOUNCEMENT = {
-  text: 'Hollow is undergoing maintenance soon.',
-  linkText: 'Know why',
-  link: 'https://discord.gg/Ez2F9jaVTE',
+  text: 'Hollow is currently in development.',
+  linkText: 'Support Server',
+  link: 'https://discord.com/invite/N6KKwfZWb5',
   icon: '\u2726',
   enabled: true
 };
